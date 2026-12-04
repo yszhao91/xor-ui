@@ -1,7 +1,7 @@
 {
   "source_state": "committed",
-  "source_commit": "4f49301d5cf50fdf23e36f7f46a5e8e94a372727",
-  "base_commit": "4f49301d5cf50fdf23e36f7f46a5e8e94a372727",
+  "source_commit": "734edbc8b242e5ec527bd3a71ccf45764b3d47ad",
+  "base_commit": "734edbc8b242e5ec527bd3a71ccf45764b3d47ad",
   "recipe": {
     "inputs": [
       {
@@ -147,7 +147,7 @@
       {
         "path": "scripts/oss_release/ci.py",
         "kind": "generator",
-        "sha256": "92b13f56870c737b50eff5663e1b115a82052037e31b614380ff999023aa2519"
+        "sha256": "e7d8cc937114243ff5b2e590933107764ea94d99684f07ce8dc9febf8fbecb2c"
       },
       {
         "path": "scripts/oss_release/committed_snapshot.py",
@@ -284,7 +284,7 @@
       },
       "distribution": "git"
     },
-    "sha256": "9352b97ffa808115eb631754fbdfd5eccf5b60474a739f80ae7a9b4d42fce622"
+    "sha256": "36d9d64e08ccdb922301bbfab2f95f7a0e96c2674639d1494a93bf15efcb7157"
   },
   "repository": "xor-ui",
   "mode": "release",
@@ -26953,7 +26953,7 @@
     {
       "source": null,
       "path": ".github/workflows/ci.yml",
-      "sha256": "6f813cba484921c97df6e6300da4734a81452482d92ead51baaa4544f7d33f4f",
+      "sha256": "08a481c1a3e160d6102c683cd4281aba33bd7797e817303d098e0272803805f7",
       "transformed": true
     },
     {
