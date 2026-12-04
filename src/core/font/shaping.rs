@@ -25,7 +25,7 @@ pub(super) fn shape_text(
     } else if style.serif {
         attrs = attrs.family(cosmic_text::Family::Serif);
     }
-    buffer.set_text(system, text, &attrs, Shaping::Advanced, None);
+    super::emoji::set_text(&mut buffer, system, text, &attrs);
 
     let line_starts = line_starts(text);
     let grapheme_starts: Vec<usize> = text

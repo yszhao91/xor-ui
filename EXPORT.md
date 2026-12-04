@@ -8,9 +8,9 @@ Cargo 依赖包的根 patch 不会传递给最终消费者。最终应用必须�
 
 ```toml
 [patch.crates-io]
-naga = { git = "https://github.com/yszhao91/xor-render", rev = "27f9732fbdc3be9f597e530926c6573fe85caa48" }
-naga_oil = { git = "https://github.com/yszhao91/xor-render", rev = "27f9732fbdc3be9f597e530926c6573fe85caa48" }
-winit = { git = "https://github.com/yszhao91/xor-render", rev = "27f9732fbdc3be9f597e530926c6573fe85caa48" }
+naga = { git = "https://github.com/yszhao91/xor-render", rev = "0bad12eeeb39281d95fb3b1f0e0d690e0a099209" }
+naga_oil = { git = "https://github.com/yszhao91/xor-render", rev = "0bad12eeeb39281d95fb3b1f0e0d690e0a099209" }
+winit = { git = "https://github.com/yszhao91/xor-render", rev = "0bad12eeeb39281d95fb3b1f0e0d690e0a099209" }
 ```
 
 UI 和 Renderer 必须引用同一个 xor-render revision；所有 RCMG 依赖同样使用一个固定 revision，避免公共类型分裂。

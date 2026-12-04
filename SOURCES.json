@@ -1,7 +1,7 @@
 {
   "source_state": "committed",
-  "source_commit": "7ba0d7e760a84e65fb6be4061991c3a955041e30",
-  "base_commit": "7ba0d7e760a84e65fb6be4061991c3a955041e30",
+  "source_commit": "4f49301d5cf50fdf23e36f7f46a5e8e94a372727",
+  "base_commit": "4f49301d5cf50fdf23e36f7f46a5e8e94a372727",
   "recipe": {
     "inputs": [
       {
@@ -52,7 +52,7 @@
       {
         "path": "crates/xor-ui/Cargo.toml",
         "kind": "manifest",
-        "sha256": "0974804bbd4fd6e8ae7059a0f9bbbf70ee1515768aa3868c390d7338cac63a6f"
+        "sha256": "01ae04e6dfadf23fd531d155d9a373cc66e36ff4ecbdc65bd8a04ef56087b52a"
       },
       {
         "path": "crates/xor-xsl/Cargo.toml",
@@ -267,7 +267,7 @@
       {
         "path": "scripts/oss_release/site_templates.py",
         "kind": "generator",
-        "sha256": "184af015e131021d3e03cf9df74d1d992c70e84f10e72ab1bbecac010c6d2297"
+        "sha256": "fb7adecafd4872804187bb1e4b6c56ac6b723648213b20206311750eeb7d376d"
       },
       {
         "path": "scripts/oss_release/toml_io.py",
@@ -280,11 +280,11 @@
       "local_dependencies": false,
       "dependency_revisions": {
         "rcmg": "c7d096902ce747251993edb4b3165471e8ea8143",
-        "xor-render": "27f9732fbdc3be9f597e530926c6573fe85caa48"
+        "xor-render": "0bad12eeeb39281d95fb3b1f0e0d690e0a099209"
       },
       "distribution": "git"
     },
-    "sha256": "cb5da35daadd71750ed547edace19195efcc07ffc48493cdb764d3cc46add65a"
+    "sha256": "9352b97ffa808115eb631754fbdfd5eccf5b60474a739f80ae7a9b4d42fce622"
   },
   "repository": "xor-ui",
   "mode": "release",
@@ -292,7 +292,7 @@
   "packages": [
     "xor-ui"
   ],
-  "files": 3519,
+  "files": 3521,
   "resources": [
     {
       "source": "crates/xor-ui/examples/components_showcase_full/tests.rs",
@@ -533,6 +533,11 @@
       "source": "crates/xor-ui/src/core/focus.rs",
       "kind": "file",
       "target": "crates/xor-ui/src/core/focus/traps.rs"
+    },
+    {
+      "source": "crates/xor-ui/src/core/font/emoji.rs",
+      "kind": "file",
+      "target": "crates/xor-ui/src/core/font/emoji_tests.rs"
     },
     {
       "source": "crates/xor-ui/src/core/icon/catalog.rs",
@@ -2289,7 +2294,7 @@
   "errors": [],
   "dependency_revisions": {
     "rcmg": "c7d096902ce747251993edb4b3165471e8ea8143",
-    "xor-render": "27f9732fbdc3be9f597e530926c6573fe85caa48"
+    "xor-render": "0bad12eeeb39281d95fb3b1f0e0d690e0a099209"
   },
   "consumer_patches": [
     "naga",
@@ -2308,8 +2313,8 @@
     {
       "source": "crates/xor-ui/Cargo.toml",
       "path": "Cargo.toml",
-      "source_sha256": "0974804bbd4fd6e8ae7059a0f9bbbf70ee1515768aa3868c390d7338cac63a6f",
-      "sha256": "4b8efc37d1f6b486eb241b6ca8954c0b941d029c2e16ed5720713c4598ecee18",
+      "source_sha256": "01ae04e6dfadf23fd531d155d9a373cc66e36ff4ecbdc65bd8a04ef56087b52a",
+      "sha256": "411c16617f855764e8bfb66d79fe823372b75a472804b1d8aa9d415ca0c49acd",
       "transformed": true
     },
     {
@@ -2525,8 +2530,8 @@
     {
       "source": "crates/xor-ui/examples/minimal/index.html",
       "path": "examples/minimal/index.html",
-      "source_sha256": "1407f4a7244be4790a62aa56c5fd53dc5af59321f5997b0ffd8ab8ecefbffcbe",
-      "sha256": "1407f4a7244be4790a62aa56c5fd53dc5af59321f5997b0ffd8ab8ecefbffcbe",
+      "source_sha256": "e40f02f5a322422f38b1aaab75e1e884e2093461a9bc81406de2c0b1afec5329",
+      "sha256": "e40f02f5a322422f38b1aaab75e1e884e2093461a9bc81406de2c0b1afec5329",
       "transformed": false
     },
     {
@@ -17125,6 +17130,20 @@
       "transformed": false
     },
     {
+      "source": "crates/xor-ui/src/core/font/emoji.rs",
+      "path": "src/core/font/emoji.rs",
+      "source_sha256": "b8386df4e085fcc14a387add9affc5fe90f1573a160cc367827a8ff184600733",
+      "sha256": "b8386df4e085fcc14a387add9affc5fe90f1573a160cc367827a8ff184600733",
+      "transformed": false
+    },
+    {
+      "source": "crates/xor-ui/src/core/font/emoji_tests.rs",
+      "path": "src/core/font/emoji_tests.rs",
+      "source_sha256": "87a5ef61297bee71cf4e6f6f7c0b318b9ac1d56400ceda9762c0fd81ef5b2e43",
+      "sha256": "87a5ef61297bee71cf4e6f6f7c0b318b9ac1d56400ceda9762c0fd81ef5b2e43",
+      "transformed": false
+    },
+    {
       "source": "crates/xor-ui/src/core/font/model.rs",
       "path": "src/core/font/model.rs",
       "source_sha256": "0f609cec791cdf1d2ad9fcabeff5fcfdde468a294b4d575419454ea712e90c9a",
@@ -17148,8 +17167,8 @@
     {
       "source": "crates/xor-ui/src/core/font/shaping.rs",
       "path": "src/core/font/shaping.rs",
-      "source_sha256": "e57ec662d3e6b75b23923905d4a87cd3d053c6a2ddfdc2272b4163dcbe0aedf3",
-      "sha256": "e57ec662d3e6b75b23923905d4a87cd3d053c6a2ddfdc2272b4163dcbe0aedf3",
+      "source_sha256": "8d387b2cda84970fca2025f2197992cfcc3ce514d9353b7f21f79cc644b2328d",
+      "sha256": "8d387b2cda84970fca2025f2197992cfcc3ce514d9353b7f21f79cc644b2328d",
       "transformed": false
     },
     {
@@ -17169,8 +17188,8 @@
     {
       "source": "crates/xor-ui/src/core/font.rs",
       "path": "src/core/font.rs",
-      "source_sha256": "58aae8fd97f57edf0dd5ae8606636a323c6435f959fc6ab3903ffb3f9e4ec24d",
-      "sha256": "58aae8fd97f57edf0dd5ae8606636a323c6435f959fc6ab3903ffb3f9e4ec24d",
+      "source_sha256": "dff7d7cadcbdc8c0ceace49c38da1329337546431f7fcd17d2fda26cd88dabc9",
+      "sha256": "dff7d7cadcbdc8c0ceace49c38da1329337546431f7fcd17d2fda26cd88dabc9",
       "transformed": false
     },
     {
@@ -26886,7 +26905,7 @@
       "source": "examples/oss-ui-render-rust/Cargo.toml",
       "path": "examples/oss-ui-render-rust/Cargo.toml",
       "source_sha256": "3eb276238f9155f5cfaaf80ebe28ee5cf41f9fc3d633e24bb0dae4668d0085de",
-      "sha256": "25419463de91d05dfb1d70207b350d2b2df821de0460c738068b4cb00afa4cf3",
+      "sha256": "db90f70258f419f579ce06541f334d23ce51f186a9803620618835446962e832",
       "transformed": true
     },
     {
@@ -26958,13 +26977,13 @@
     {
       "source": null,
       "path": "scripts/site_templates.py",
-      "sha256": "184af015e131021d3e03cf9df74d1d992c70e84f10e72ab1bbecac010c6d2297",
+      "sha256": "fb7adecafd4872804187bb1e4b6c56ac6b723648213b20206311750eeb7d376d",
       "transformed": true
     },
     {
       "source": null,
       "path": "EXPORT.md",
-      "sha256": "dca202000a84caef5325c9e594d5aa412ecd294520749983368a84b21e8cada1",
+      "sha256": "48cb9853cb8c84abe4dab27be34b2611cd889f0a93011f55381d27beaae096c6",
       "transformed": true
     }
   ]

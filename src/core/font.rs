@@ -17,6 +17,7 @@ use unicode_segmentation::UnicodeSegmentation;
 const SHAPE_CACHE_CAPACITY: usize = 1_024;
 const RASTER_CACHE_CAPACITY: usize = 4_096;
 
+mod emoji;
 mod model;
 mod selection;
 mod shaping;
