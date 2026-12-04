@@ -1,0 +1,42 @@
+{
+  "generated_utc": "2026-12-02T15:04:02.930624+00:00",
+  "upstream": {
+    "project": "notofonts/noto-cjk",
+    "release": "Sans2.004",
+    "commit": "523d033d6cb47f4a80c58a35753646f5c3608a78",
+    "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
+    "version": "Version 2.004;hotconv 1.0.118;makeotfexe 2.5.65603",
+    "bytes": 16437364,
+    "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
+  },
+  "license": {
+    "spdx": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/LICENSE",
+    "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "copyright": [
+      "© 2014-2021 Adobe (http://www.adobe.com/)."
+    ]
+  },
+  "derived": {
+    "family": "Xor UI Demo Sans",
+    "file": "xor-ui-demo-sans.otf",
+    "bytes": 3434120,
+    "sha256": "64f76b14123e7e2e1a7371ee90f1db7f6657a7d221d485e48df47315bab10bed",
+    "unicode_count": 7619,
+    "unavailable_bidi_additions": [
+      "U+223C",
+      "U+29A3"
+    ],
+    "coverage": "ASCII、Latin-1、GB2312及当前Rust示例字面量；不是完整CJK字库"
+  },
+  "tool": {
+    "name": "fontTools",
+    "version": "4.60.1",
+    "source": "https://github.com/fonttools/fonttools/tree/4.60.1"
+  },
+  "changes": [
+    "按声明Unicode集合子集化并保留整形闭包/缺字轮廓",
+    "派生家族/完整/PostScript名称改为Xor UI Demo Sans",
+    "原版权及OFL元数据保留"
+  ]
+}

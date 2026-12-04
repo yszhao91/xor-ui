@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>xor-ui · Rust / Web 组件演示</title>
+<link rel="stylesheet" href="./gallery.css">
+<header><span class="eyebrow">XOR UI · WEBGPU</span><h1>一套 Rust 组件，原生与浏览器共用</h1>
+<p>下面的组件全部由 xor-ui 绘制、接收输入和维护状态。网页只负责演示导航、字体加载与显示观测记录。</p></header>
+<nav aria-label="组件分类">
+  <a href="?">基础验收</a><a href="?gallery=controls">输入与选择</a><a href="?gallery=data">数据组件</a>
+  <a href="?gallery=layout">标签页与布局</a><a href="?gallery=feedback">反馈与菜单</a>
+</nav>
+<section class="intro"><h2 id="title">基础验收</h2><p id="coverage"></p><p id="limitations" class="muted"></p></section>
+<section class="setup"><button id="bundled-font" type="button" disabled>使用示例字体启动</button>
+<p class="muted">随例提供开源 Xor UI Demo Sans 字体子集，覆盖拉丁字符、GB2312 常用字和演示文字。不是完整 CJK 字库；输入其它文字可改用自选字体。</p>
+<p class="muted"><a href="./assets/FONT-PROVENANCE.md">字体来源与范围</a> · <a href="./assets/OFL.txt">OFL 1.1 许可</a></p>
+<label for="font">或选择本机有使用授权的 TTF / OTF / TTC 字体</label>
+<input id="font" type="file" accept=".ttf,.otf,.ttc" disabled>
+<p class="muted">自选字体只在此页内读取，不上传、不缓存、不随演示发布。每页只启动一次，切换字体或分类需重新加载页面。</p>
+<p id="status" role="status">正在加载 WASM…</p></section>
+<div id="viewport" aria-label="xor-ui 实际绘制区域"></div>
+<details open><summary>实际 Rust 组件事件 / 状态</summary><pre id="events">等待首帧。加载成功不等于组件已经绘制。</pre></details>
+<footer>需要 HTTPS 或 localhost、WebGPU 与可用 GPU。中文 IME、无障碍、跨设备兼容和长时间稳定性尚未完成浏览器验收。</footer>
+<script type="module" src="./gallery.js"></script>
+</html>

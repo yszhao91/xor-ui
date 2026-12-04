@@ -1,0 +1,87 @@
+//! 原i18n的XDM消息目录分段，稳定键不依赖显示语言。
+pub(super) const MESSAGES: &[(&str, &str, Option<&str>)] = &[
+    ("xdm.tool.undo", "撤销", Some("Undo")),
+    ("xdm.tool.undo.hint", "撤销一次当前文档编辑", None),
+    ("xdm.tool.redo", "重做", Some("Redo")),
+    ("xdm.tool.redo.hint", "恢复一次已撤销编辑", None),
+    ("xdm.tool.copy", "复制", Some("Copy")),
+    ("xdm.tool.copy.hint", "复制所选完整对象到原应用剪贴板", None),
+    ("xdm.tool.paste", "粘贴", Some("Paste")),
+    (
+        "xdm.tool.paste.hint",
+        "从原应用剪贴板粘贴对象；不是交互式移动副本",
+        None,
+    ),
+    ("xdm.tool.duplicate", "独立几何副本", Some("Geometry Copy")),
+    (
+        "xdm.tool.duplicate.hint",
+        "沿原作者复制选中完整对象，几何独立；交互放置尚未实现",
+        None,
+    ),
+    (
+        "xdm.tool.duplicate_instance",
+        "共享几何实例",
+        Some("Instance Copy"),
+    ),
+    (
+        "xdm.tool.duplicate_instance.hint",
+        "沿原作者创建共享几何实例；实例修改共享几何，变换独立",
+        None,
+    ),
+    ("xdm.tool.make_unique", "使几何独立", Some("Make Unique")),
+    (
+        "xdm.tool.make_unique.hint",
+        "沿原作者断开所选实例的共享几何关系",
+        None,
+    ),
+    ("xdm.tool.delete", "删除", Some("Delete")),
+    (
+        "xdm.tool.delete.hint",
+        "沿原选择和作者删除；细边擦除使用橡皮或擦除所选边",
+        None,
+    ),
+    ("xdm.tool.select_all", "全选", Some("Select All")),
+    ("xdm.tool.select_all.hint", "沿原文档选择范围全选", None),
+    ("xdm.tool.view_isometric", "等轴测", Some("Isometric")),
+    (
+        "xdm.tool.view_isometric.hint",
+        "沿原相机命令切换标准等轴测方向；保留当前文档",
+        None,
+    ),
+    ("xdm.tool.view_front", "前视", Some("Front")),
+    (
+        "xdm.tool.view_front.hint",
+        "沿原相机命令切换标准前视方向；保留当前文档",
+        None,
+    ),
+    ("xdm.tool.view_back", "后视", Some("Back")),
+    (
+        "xdm.tool.view_back.hint",
+        "沿原相机命令切换标准后视方向；保留当前文档",
+        None,
+    ),
+    ("xdm.tool.view_left", "左视", Some("Left")),
+    (
+        "xdm.tool.view_left.hint",
+        "沿原相机命令切换标准左视方向；保留当前文档",
+        None,
+    ),
+    ("xdm.tool.view_right", "右视", Some("Right")),
+    (
+        "xdm.tool.view_right.hint",
+        "沿原相机命令切换标准右视方向；保留当前文档",
+        None,
+    ),
+    ("xdm.tool.view_top", "俯视", Some("Top")),
+    (
+        "xdm.tool.view_top.hint",
+        "沿原相机命令切换标准俯视方向；保留当前文档",
+        None,
+    ),
+    ("xdm.tool.view_bottom", "仰视", Some("Bottom")),
+    (
+        "xdm.tool.view_bottom.hint",
+        "沿原相机命令切换标准仰视方向；保留当前文档",
+        None,
+    ),
+];

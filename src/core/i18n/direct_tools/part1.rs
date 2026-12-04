@@ -1,0 +1,137 @@
+//! 原i18n的XDM消息目录分段，稳定键不依赖显示语言。
+pub(super) const MESSAGES: &[(&str, &str, Option<&str>)] = &[
+    ("xdm.tool.trim", "实体修剪", Some("Trim")),
+    (
+        "xdm.tool.trim.pending",
+        "尚未接入保留刀具体的直接源修剪",
+        None,
+    ),
+    ("xdm.tool.split_solids", "分割实体", Some("Split Solids")),
+    (
+        "xdm.tool.split_solids.pending",
+        "尚未接入交叠实体分割与结果组织",
+        None,
+    ),
+    (
+        "xdm.tool.intersect_solids",
+        "实体交集",
+        Some("Solid Intersection"),
+    ),
+    (
+        "xdm.tool.intersect_solids.pending",
+        "尚未接入直接源交集与结果身份",
+        None,
+    ),
+    ("xdm.tool.flip", "翻转镜像", Some("Flip")),
+    (
+        "xdm.tool.flip.pending",
+        "尚未接入交互镜像平面、方向与实例变换",
+        None,
+    ),
+    ("xdm.tool.reverse_face", "反转面向", Some("Reverse Faces")),
+    (
+        "xdm.tool.reverse_face.pending",
+        "尚未接入面向、法线和前后材质的一致翻转",
+        None,
+    ),
+    ("xdm.tool.orient_faces", "统一面向", Some("Orient Faces")),
+    (
+        "xdm.tool.orient_faces.pending",
+        "尚未接入连通面朝向传播与非流形冲突处理",
+        None,
+    ),
+    ("xdm.tool.soften", "柔化边", Some("Soften Edges")),
+    (
+        "xdm.tool.soften.pending",
+        "尚未接入柔化标记、选区规则与可撤销源写入",
+        None,
+    ),
+    ("xdm.tool.smooth", "平滑法线", Some("Smooth Normals")),
+    (
+        "xdm.tool.smooth.pending",
+        "尚未接入角度阈值、法线分组与锐边保留",
+        None,
+    ),
+    ("xdm.tool.group", "创建群组", Some("Make Group")),
+    (
+        "xdm.tool.group.pending",
+        "尚未接入选中几何的局部上下文、隔离边界和层级事务",
+        None,
+    ),
+    ("xdm.tool.component", "创建组件", Some("Make Component")),
+    (
+        "xdm.tool.component.pending",
+        "尚未接入组件定义、实例原点与共享编辑上下文",
+        None,
+    ),
+    ("xdm.tool.explode", "炸开群组或组件", Some("Explode")),
+    (
+        "xdm.tool.explode.pending",
+        "尚未接入实例展开、层级变换烘焙与材质继承",
+        None,
+    ),
+    ("xdm.tool.edit_group", "进入群组编辑", Some("Edit Group")),
+    (
+        "xdm.tool.edit_group.pending",
+        "尚未接入隔离编辑上下文与跨上下文捕捉",
+        None,
+    ),
+    ("xdm.tool.close_group", "退出群组编辑", Some("Close Group")),
+    (
+        "xdm.tool.close_group.pending",
+        "尚未接入局部编辑上下文栈与提交边界",
+        None,
+    ),
+    ("xdm.tool.lock", "锁定对象", Some("Lock")),
+    (
+        "xdm.tool.lock.pending",
+        "尚未接入直接源锁定属性与所有交互命中规则",
+        None,
+    ),
+    ("xdm.tool.unlock", "解除锁定", Some("Unlock")),
+    (
+        "xdm.tool.unlock.pending",
+        "尚未接入直接源锁定属性的可撤销解除",
+        None,
+    ),
+    ("xdm.tool.hide", "隐藏选择", Some("Hide")),
+    (
+        "xdm.tool.hide.pending",
+        "尚未接入直接源可见性属性、隐藏几何和历史",
+        None,
+    ),
+    (
+        "xdm.tool.unhide_all",
+        "显示全部隐藏对象",
+        Some("Unhide All"),
+    ),
+    (
+        "xdm.tool.unhide_all.pending",
+        "尚未接入隐藏几何的上下文枚举与恢复",
+        None,
+    ),
+    ("xdm.tool.measure", "卷尺测量", Some("Tape Measure")),
+    (
+        "xdm.tool.measure.pending",
+        "尚未接入两点推断、读数与整模型比例缩放",
+        None,
+    ),
+    ("xdm.tool.protractor", "量角器", Some("Protractor")),
+    (
+        "xdm.tool.protractor.pending",
+        "尚未接入平面定向、角度采点与角度辅助线",
+        None,
+    ),
+    ("xdm.tool.dimension", "尺寸标注", Some("Dimensions")),
+    (
+        "xdm.tool.dimension.pending",
+        "尚未接入关联尺寸、摆放和几何更新跟随",
+        None,
+    ),
+    ("xdm.tool.text", "引线文字", Some("Text")),
+    (
+        "xdm.tool.text.pending",
+        "尚未接入锚点、引线、文字与可撤销标注作者",
+        None,
+    ),
+];

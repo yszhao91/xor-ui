@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+  <title>格式化文档</title>
+  <desc>将零散代码转换为花括号内排列规整的完整代码块；不表示缩进、换行或通用工具。</desc>
+  <path d="M1 4.5h2.5M2 7.5h1.5M1 11.5h2.5"/>
+  <path d="M4.25 8h2M5.25 7 6.25 8 5.25 9"/>
+  <path d="M9.5 2.5h-.25c-.7 0-1.25.55-1.25 1.25V6.5c0 .75-.2 1.25-.5 1.5.3.25.5.75.5 1.5v2.75c0 .7.55 1.25 1.25 1.25h.25M13.5 2.5h.25c.7 0 1.25.55 1.25 1.25V6.5c0 .75.2 1.25.5 1.5-.3.25-.5.75-.5 1.5v2.75c0 .7-.55 1.25-1.25 1.25h-.25"/>
+  <path d="M10 5h3M11 8h2M10 11h3"/>
+</svg>

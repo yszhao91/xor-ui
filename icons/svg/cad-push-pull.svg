@@ -1,0 +1,6 @@
+<!-- Xor 自有专业语义候选：模型面和沿外法线的双向推拉；尚未进入正式资源目录。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m3 15 9-4 9 4-9 5z"/>
+  <path d="M12 15V3m-3 3 3-3 3 3m-6 6 3 3 3-3"/>
+  <path d="M3 15v3l9 4 9-4v-3"/>
+</svg>

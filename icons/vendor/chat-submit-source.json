@@ -1,0 +1,28 @@
+{
+  "icon": "arrow-up-compact",
+  "owner": "Microsoft VS Code Codicons",
+  "license": "CC-BY-4.0",
+  "vscode_ref": "6a598d4a13031703d483d103c1d934a36ad27971",
+  "source_commit": "2882b2f2c6de5182ff27e5aa6308b17db44fd58e",
+  "source": {
+    "url": "https://raw.githubusercontent.com/microsoft/vscode-codicons/2882b2f2c6de5182ff27e5aa6308b17db44fd58e/src/icons/arrow-up-compact.svg",
+    "sha256": "764e5a07e65c247d7cceb23a32f4c52de1db45c9d7de9c2348457e1a92ef312e"
+  },
+  "vscode_lock": {
+    "url": "https://raw.githubusercontent.com/microsoft/vscode/6a598d4a13031703d483d103c1d934a36ad27971/package-lock.json",
+    "package": {
+      "version": "0.0.46-40",
+      "resolved": "https://registry.npmjs.org/@vscode/codicons/-/codicons-0.0.46-40.tgz",
+      "integrity": "sha512-sFaz0+i9FLHyqDY3/mjyYF4U8dyxcAWEqfZFF/4IQEZM/jjlbhRDOtDbHPe8P6nQktm6+QsuvlDhtOi4nSFSSQ==",
+      "license": "CC-BY-4.0"
+    },
+    "archive_member": "package/src/icons/arrow-up-compact.svg",
+    "integrity_verified": true,
+    "svg_sha256": "764e5a07e65c247d7cceb23a32f4c52de1db45c9d7de9c2348457e1a92ef312e",
+    "same_as_fixed_source": true
+  },
+  "resource": "../svg/arrow-up-compact.svg",
+  "modified": false,
+  "license_file": "codicons-LICENSE.txt",
+  "semantic": "ChatSubmit / chat-submit"
+}

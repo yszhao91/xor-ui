@@ -1,0 +1,86 @@
+{
+  "owner": "xor-ui",
+  "api_crate": "xor_ui",
+  "readme": "README.md",
+  "licenses": [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "examples/minimal/assets/FONT-COPYRIGHT.txt",
+    "examples/minimal/assets/OFL.txt",
+    "icons/vendor/codicons-LICENSE-CODE.txt",
+    "icons/vendor/codicons-LICENSE.txt",
+    "icons/vendor/lucide-LICENSE.txt",
+    "icons/vendor/lucide-license-source.json",
+    "icons/vendor/material-LICENSE.txt"
+  ],
+  "repository": "https://github.com/yszhao91/xor-ui",
+  "commands": "cargo run -p xor-ui --example minimal\ncargo check --manifest-path examples/oss-ui-render-rust/Cargo.toml",
+  "demo": {
+    "directory": "examples/minimal",
+    "binding": "minimal",
+    "title": "组件与输入",
+    "description": "共享 Rust 组件、字体加载、按钮与文本输入；中文 IME 尚待补齐。"
+  },
+  "capabilities": [
+    {
+      "name": "api",
+      "source": "src/api.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "core",
+      "source": "src/core/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "data_display",
+      "source": "src/data-display/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "data_entry",
+      "source": "src/data-entry/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "editor",
+      "source": "src/editor/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "feedback",
+      "source": "src/feedback/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "general",
+      "source": "src/general/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "layout",
+      "source": "src/layout/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "navigation",
+      "source": "src/navigation/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "platform",
+      "source": "src/platform/mod.rs",
+      "coverage": "source"
+    },
+    {
+      "name": "shaders",
+      "source": "src/shaders/mod.rs",
+      "coverage": "source"
+    }
+  ],
+  "limitations": [
+    "模块目录只证明源码归属，不代表每项功能已有 Web 演示或达到生产标准。",
+    "Rust 编译到 WASM 与 JavaScript 公共绑定是不同入口；以各示例导出函数为准。",
+    "原生与浏览器支持范围、已知缺口和构建前提见 README。"
+  ]
+}

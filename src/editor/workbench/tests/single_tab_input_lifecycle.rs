@@ -1,0 +1,9 @@
+//! 原Runtime单Tab迁移的输入作者/生命周期合同。
+use super::*;
+mod diagnostic;
+mod fixture;
+mod foreign_inputs;
+mod inspector;
+mod suspension;
+mod suspension_finish;
+mod tool;

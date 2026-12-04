@@ -1,0 +1,7 @@
+<!-- Xor项目自有矢量：直接建模工具的明确几何语义。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 18A12 12 0 0 1 16 6"/>
+  <path d="M16 18H4 M16 18V6" stroke-dasharray="2 2"/>
+  <circle cx="16" cy="18" r="1.5"/>
+  <circle cx="4" cy="18" r="1.2"/><circle cx="16" cy="6" r="1.2"/>
+</svg>
