@@ -1,13 +1,13 @@
 //! 单一组件树的演示装配根：正文与原Modal同属UiRuntime，非第二事件/绘制系统。
 use super::{
-    controls, data, feedback, layout, snapshot,
-    widgets::{label, Actions, SharedActions},
-    Category,
+    Category, controls, data, feedback, layout, snapshot,
+    widgets::{Actions, SharedActions, label},
+    workbench,
 };
 use std::sync::{Arc, Mutex};
 use xor_ui::{
     Component, ComponentTransform, EventCtx, EventPropagation, LayoutContainer, LayoutProps, Modal,
-    ModalAction, ModalConfig, Padding, Rect, Theme, TypographyText, UIRenderContext, UiEvent,
+    ModalAction, ModalConfig, Padding, Rect, TypographyText, UIRenderContext, UiEvent,
 };
 
 pub struct Gallery {
@@ -23,20 +23,21 @@ pub struct Gallery {
 
 impl Gallery {
     pub fn new(category: Category) -> Self {
-        xor_ui::set_theme(Theme::light());
+        let theme = xor_ui::current_theme();
         let actions = Arc::new(Mutex::new(Actions::default()));
         let mut body = LayoutContainer::new(1000.0, 688.0)
-            .with_padding(Padding::all(24.0))
-            .with_spacing(12.0)
-            .with_background(Theme::light().colors.bg_base);
+            .with_padding(Padding::all(16.0))
+            .with_spacing(8.0)
+            .with_background(theme.colors.bg_base);
         body.add_child(Box::new(
-            label(category.title()).strong(true).font_size(22.0),
+            label(category.title()).strong(true).font_size(18.0),
         ));
         match category {
             Category::Controls => controls::build(&mut body, &actions),
             Category::Data => data::build(&mut body),
             Category::Layout => layout::build(&mut body, &actions),
             Category::Feedback => feedback::build(&mut body, &actions),
+            Category::Workbench => workbench::build(&mut body),
         }
         let modal = Modal::new(ModalConfig {
             title: "确认操作 / Confirm".into(),
@@ -64,6 +65,7 @@ impl Gallery {
         }
         self.size = (width, height);
         self.body.size = (width, (height - 72.0).max(0.0));
+        snapshot::resize_story(&mut self.body, width, height, self.category);
         self.status.size.0 = (width - 48.0).max(0.0);
         // Modal没有独立set_size；仅窗口真实改尺寸时沿原builder更新，不每帧重建。
         self.modal = self.modal.clone().size(width, height);

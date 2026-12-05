@@ -8,6 +8,8 @@ A retained-mode Rust UI library for tools, editors and games. Component trees, l
 
 ## Capabilities and boundaries
 
+The revised component lab projects the actual Rust registry into nine searchable domains, with source, live state and light/dark themes. Registered components and infrastructure, demonstrated paths and API-only entries are distinguished. A workbench story connects the original Dock, hierarchy, assets and Inspector; its viewport is explicitly a 2D schematic and host commands are recorded rather than executed. Use `cargo run --example minimal -- --catalog` for the same catalog without a window. See the [demo guide](examples/minimal/README.md) for the precise acceptance scope.
+
 | Layer | Public entry points | Host responsibility |
 | --- | --- | --- |
 | Components | Button, Input, Checkbox, Slider, Tree, Table, Tabs, Menu and other root exports | Real data, commands and enabled state |
@@ -20,6 +22,8 @@ A retained-mode Rust UI library for tools, editors and games. Component trees, l
 Use crate-root and `prelude` exports. Wider internal modules require `experimental-api` and can change during 0.x; they are not stable contracts.
 
 ## Installation and native use
+
+Finite local acceptance on 2026-12-05: 1,332 library tests passed, with 22 existing ignored tests retained, plus two registry contracts and one example-catalog contract. Six final WASM stories passed actual Chrome input/state/image checks, including hierarchy selection updating the Inspector. Of 44 registrations in nine domains, 23 have example mappings; 21 remain explicitly API-only. A 390px desktop-browser viewport retains native DIP sizing with internal scrolling. The workbench viewport is a 2D schematic; this does not certify a full 3D editor, all component states, Web IME, accessibility or performance.
 
 Use Rust 1.94 or later, wgpu 29 and winit 0.30. Commands below run at the **independent xor-ui repository root**. The library and README are at that root; the minimal host is `examples/minimal.rs` plus `examples/minimal/`. A combined consumer lives in `examples/oss-ui-render-rust/`.
 
@@ -62,7 +66,7 @@ cargo test -p xor-ui --lib
 cargo doc -p xor-ui --no-deps --open
 ```
 
-The default example has a button and text input; controls/data/layout/feedback groups exercise selected components. Native fonts come from the system; commercial fonts are not redistributed. Continuous example redraw does not prove optimized idle power use.
+The native default has a button and text input; controls/data/layout/feedback/workbench are five additional stories. The browser starts controls automatically with the bundled open font; `?manual=1` retains explicit font selection. Native fonts come from the system; commercial fonts are not redistributed. Continuous example redraw does not prove optimized idle power use.
 
 ## WebAssembly and JavaScript
 

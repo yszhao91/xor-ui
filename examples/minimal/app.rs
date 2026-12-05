@@ -6,7 +6,7 @@ use winit::{
 };
 use xor_ui::{
     Button, ButtonConfig, Component, FrameStatus, Input, InputConfig, LayoutContainer, Padding,
-    Theme, Transform2D, UIRenderContext, UiRuntime, WgpuBackend, WgpuInitError, WinitEventAdapter,
+    Transform2D, UIRenderContext, UiRuntime, WgpuBackend, WgpuInitError, WinitEventAdapter,
     WinitRuntimeHost,
 };
 
@@ -21,7 +21,7 @@ use observation::report;
 
 pub enum UserEvent {
     #[cfg(target_arch = "wasm32")]
-    Ready(Result<WgpuBackend, WgpuInitError>),
+    Ready(Box<Result<WgpuBackend, WgpuInitError>>),
     #[cfg(target_arch = "wasm32")]
     Wake,
     #[cfg(target_arch = "wasm32")]
@@ -46,29 +46,42 @@ pub struct App {
 }
 
 impl App {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new(proxy: EventLoopProxy<UserEvent>) -> Self {
-        let mut root = LayoutContainer::new(640.0, 360.0)
+        Self::new_sized(proxy, (640.0, 360.0))
+    }
+
+    pub fn new_sized(proxy: EventLoopProxy<UserEvent>, size: (f64, f64)) -> Self {
+        let mut root = LayoutContainer::new(size.0 as f32, size.1 as f32)
             .with_padding(Padding::all(24.0))
             .with_spacing(16.0)
-            .with_background(Theme::light().colors.bg_base);
+            .with_background(xor_ui::current_theme().colors.bg_base);
         root.add_child(Box::new(Button::new(
             ButtonConfig::new("Click / 点击").on_click(|| report("XOR_UI_BUTTON:clicked")),
         )));
         let mut input = Input::new(InputConfig::default().placeholder("输入 / Type here"));
-        input.set_size(400.0, 36.0);
+        input.set_size((size.0 as f32 - 48.0).clamp(240.0, 400.0), 36.0);
         root.add_child(Box::new(input));
-        Self::with_root(proxy, Box::new(root), (640.0, 360.0))
+        Self::with_root(proxy, Box::new(root), size)
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new_gallery(
         proxy: EventLoopProxy<UserEvent>,
         category: crate::gallery::Category,
     ) -> Self {
-        Self::with_root(
-            proxy,
-            Box::new(crate::gallery::Gallery::new(category)),
-            (1000.0, 760.0),
-        )
+        Self::new_gallery_sized(proxy, category, (1000.0, 760.0))
+    }
+
+    /// 尺寸单位为DIP；先按真实展示区装配，再交原Winit/GPU宿主，避免CSS缩小文字。
+    pub fn new_gallery_sized(
+        proxy: EventLoopProxy<UserEvent>,
+        category: crate::gallery::Category,
+        size: (f64, f64),
+    ) -> Self {
+        let mut root = crate::gallery::Gallery::new(category);
+        root.resize(size.0 as f32, size.1 as f32);
+        Self::with_root(proxy, Box::new(root), size)
     }
 
     fn with_root(

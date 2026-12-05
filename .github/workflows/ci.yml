@@ -27,6 +27,8 @@ jobs:
           export XOR_ASSET_DEPENDENCY_LOCK="$PWD/Cargo.lock"
           export XOR_TEST_EXPECT_DEPENDENCY_IDENTITY=configured
           cargo test --locked -p xor-ui --lib
+          cargo test --locked -p xor-ui --test component_registry_contract
+          cargo test --locked -p xor-ui --example minimal catalog
           XOR_ASSET_DEPENDENCY_LOCK="$PWD/examples/oss-ui-render-rust/Cargo.lock" cargo check --locked --manifest-path examples/oss-ui-render-rust/Cargo.toml --lib
       - name: Web compile and explicit runtime
         run: |

@@ -3,6 +3,14 @@
 //! The crate root and [`prelude`] contain the supported 0.2 API. Broader
 //! module paths are compatibility and experimental surfaces; they may change
 //! without migration support during the 0.x series.
+// 工作台、Canvas与Renderer共用Arc身份；Web运行时留在页面，不宣称原生线程能力。
+#![cfg_attr(
+    target_arch = "wasm32",
+    allow(
+        clippy::arc_with_non_send_sync,
+        reason = "保留共用GPU/Canvas身份接口，不把Web运行时标成Send/Sync"
+    )
+)]
 
 extern crate self as xor_ui;
 

@@ -1,26 +1,46 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>xor-ui · Rust / Web 组件演示</title>
+<meta name="theme-color" content="#f3f3f3">
+<script>if(new URLSearchParams(location.search).get('theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#252526';}</script>
+<title>xor-ui 组件实验室</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%233479df' d='M7 8h15l9 13-8 9zm35 0h15L41 30l-8-9zM23 34l8 9-9 13H7zm18 0 16 22H42l-9-13z'/%3E%3Cpath fill='%23d3eeff' d='m32 26 6 6-6 6-6-6z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./gallery.css">
-<header><span class="eyebrow">XOR UI · WEBGPU</span><h1>一套 Rust 组件，原生与浏览器共用</h1>
-<p>下面的组件全部由 xor-ui 绘制、接收输入和维护状态。网页只负责演示导航、字体加载与显示观测记录。</p></header>
-<nav aria-label="组件分类">
-  <a href="?">基础验收</a><a href="?gallery=controls">输入与选择</a><a href="?gallery=data">数据组件</a>
-  <a href="?gallery=layout">标签页与布局</a><a href="?gallery=feedback">反馈与菜单</a>
-</nav>
-<section class="intro"><h2 id="title">基础验收</h2><p id="coverage"></p><p id="limitations" class="muted"></p></section>
-<section class="setup"><button id="bundled-font" type="button" disabled>使用示例字体启动</button>
-<p class="muted">随例提供开源 Xor UI Demo Sans 字体子集，覆盖拉丁字符、GB2312 常用字和演示文字。不是完整 CJK 字库；输入其它文字可改用自选字体。</p>
-<p class="muted"><a href="./assets/FONT-PROVENANCE.md">字体来源与范围</a> · <a href="./assets/OFL.txt">OFL 1.1 许可</a></p>
-<label for="font">或选择本机有使用授权的 TTF / OTF / TTC 字体</label>
-<input id="font" type="file" accept=".ttf,.otf,.ttc" disabled>
-<p class="muted">自选字体只在此页内读取，不上传、不缓存、不随演示发布。每页只启动一次，切换字体或分类需重新加载页面。</p>
-<p id="status" role="status">正在加载 WASM…</p></section>
-<div id="viewport" aria-label="xor-ui 实际绘制区域"></div>
-<details open><summary>实际 Rust 组件事件 / 状态</summary><pre id="events">等待首帧。加载成功不等于组件已经绘制。</pre></details>
-<footer>需要 HTTPS 或 localhost、WebGPU 与可用 GPU。中文 IME、无障碍、跨设备兼容和长时间稳定性尚未完成浏览器验收。</footer>
+</head>
+<body>
+<a class="skip" href="#preview">跳到交互示例</a>
+<header class="topbar"><a class="brand" href="../" translate="no">xor-ui</a><span>组件实验室</span>
+<nav aria-label="文档"><a href="../api/xor_ui/index.html">API</a><a href="https://github.com/yszhao91/xor-ui">源码</a><a href="https://yszhao91.github.io/xor-render/">Renderer</a></nav>
+<label for="theme">主题</label><select id="theme" name="theme" autocomplete="off"><option value="light">浅色</option><option value="dark">深色</option></select></header>
+<div class="workspace">
+<aside class="sidebar" aria-label="能力目录"><div class="search-area">
+<label for="capability-search">查找能力与控件</label><input id="capability-search" name="capability-search" type="search" autocomplete="off" spellcheck="false" placeholder="如 DockLayout、输入…">
+<p id="catalog-count" role="status">正在读取 Rust 注册表…</p></div>
+<nav id="catalog" aria-label="功能域"></nav><p id="catalog-empty" hidden>没有匹配项，换个名称试试。</p>
+</aside>
+<main id="preview">
+<nav id="story-links" aria-label="交互示例"></nav>
+<div class="storybar"><div><h1 id="title">组件实验室</h1><p id="coverage"></p></div>
+<details class="font-options"><summary>字体选项</summary><div>
+<button id="bundled-font" type="button" disabled>使用开源示例字体</button><label for="font">选择本机字体</label><input id="font" name="font" type="file" accept=".ttf,.otf,.ttc" disabled>
+<p>示例字体覆盖常用汉字和拉丁文字。自选字体只在当前页读取，不上传；切换字体需重新加载。</p>
+<a href="./assets/FONT-PROVENANCE.md">来源与范围</a> · <a href="./assets/OFL.txt">OFL 1.1</a></div></details></div>
+<div id="viewport" aria-label="Rust 组件实际绘制区域"></div>
+<p id="status" class="status" role="status">正在加载 WASM…</p>
+<details class="inspection"><summary>示例源码与事件记录</summary>
+<div class="inspection-header"><p>当前装配模块的原始 Rust 源码；辅助模块随仓库示例提供。</p><button id="copy-source" type="button">复制源码</button></div>
+<pre id="source-code" tabindex="0" translate="no"></pre>
+<h2>实际事件</h2><pre id="events" tabindex="0">等待首帧。</pre>
+</details>
+</main>
+<aside class="inspector" aria-label="能力说明"><h2 id="component-title">当前示例</h2><code id="component-api" translate="no"></code>
+<p id="component-description"></p><dl id="component-facts"></dl><a id="api-link" href="../api/xor_ui/index.html">查看公共 API</a>
+<h2>当前控件值</h2><pre id="state-preview" tabindex="0">等待组件事件。</pre>
+<h2>覆盖范围</h2><p>控件来自同一 Rust 组件库。目录包含已登记能力；没有交互示例的条目仍可查看接口。</p>
+<p class="muted">中文 IME、权限剪贴板、无障碍、全部设备恢复与性能仍需分别验收。</p></aside>
+</div>
+<footer>原生与浏览器共享 xor-ui · <span id="runtime-state" role="status">正在初始化</span><span>小屏可在画布内横向滚动</span></footer>
 <script type="module" src="./gallery.js"></script>
-</html>
+</body></html>

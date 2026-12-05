@@ -2,8 +2,8 @@
 use super::widgets::Actions;
 use serde_json::{Value, json};
 use xor_ui::{
-    Alert, Button, Checkbox, Component, Input, List, Menu, RadioGroup, Select, Slider, Switch,
-    Table, Tabs, Tooltip, Tree, TypographyText,
+    Alert, Button, Checkbox, Component, EditorWorkbench, Input, List, Menu, RadioGroup, Select,
+    Slider, Switch, Table, Tabs, Tooltip, Tree, TypographyText,
 };
 
 fn walk(component: &mut dyn Component, visitor: &mut dyn FnMut(&mut dyn Component)) {
@@ -11,9 +11,60 @@ fn walk(component: &mut dyn Component, visitor: &mut dyn FnMut(&mut dyn Componen
     component.visit_children_mut(&mut |child| walk(child, visitor));
 }
 
+pub(super) fn resize_story(
+    root: &mut dyn Component,
+    width: f32,
+    height: f32,
+    category: super::Category,
+) {
+    if matches!(category, super::Category::Workbench) {
+        root.visit_children_mut(&mut |child| {
+            if let Some(workbench) = child.as_any_mut().downcast_mut::<EditorWorkbench>() {
+                workbench.set_size((width - 32.0).max(320.0), (height - 184.0).max(400.0));
+            }
+        });
+        return;
+    }
+    walk(root, &mut |component| {
+        let available = (width - 32.0).max(0.0);
+        if let Some(text) = component.as_any_mut().downcast_mut::<TypographyText>() {
+            text.size.0 = available;
+        }
+        if matches!(category, super::Category::Data) {
+            let column = ((available - 16.0) * 0.5).max(150.0);
+            if let Some(tree) = component.as_any_mut().downcast_mut::<Tree>() {
+                tree.size.0 = column;
+            }
+            if let Some(list) = component.as_any_mut().downcast_mut::<List>() {
+                list.width = column;
+            }
+            if let Some(table) = component.as_any_mut().downcast_mut::<Table>() {
+                table.width = available;
+                for (column, fraction) in table.config.columns.iter_mut().zip([0.5, 0.28, 0.22]) {
+                    column.width = Some(available * fraction);
+                }
+            }
+        }
+        if let Some(menu) = component.as_any_mut().downcast_mut::<Menu>() {
+            menu.size.0 = available;
+        }
+        if let Some(tabs) = component.as_any_mut().downcast_mut::<Tabs>() {
+            tabs.size.0 = available;
+        }
+        if let Some(alert) = component.as_any_mut().downcast_mut::<Alert>() {
+            alert.size.0 = available;
+        }
+    });
+}
+
 pub(super) fn apply_actions(root: &mut dyn Component, actions: &mut Actions) {
     let mut active_tab = None;
     walk(root, &mut |component| {
+        if let Some(workbench) = component.as_any_mut().downcast_mut::<EditorWorkbench>() {
+            for command in workbench.take_host_commands() {
+                actions.last = format!("宿主意图（未执行）：{}", command.key);
+            }
+        }
         if let Some(menu) = component.as_any_mut().downcast_mut::<Menu>()
             && let Some(key) = menu.take_clicked_key()
         {
@@ -37,7 +88,11 @@ pub(super) fn apply_actions(root: &mut dyn Component, actions: &mut Actions) {
 pub(super) fn values(root: &mut dyn Component) -> Vec<Value> {
     let mut result = Vec::new();
     walk(root, &mut |component| {
-        let value = if let Some(v) = component.as_any_mut().downcast_mut::<Input>() {
+        let value = if let Some(v) = component.as_any_mut().downcast_mut::<EditorWorkbench>() {
+            Some(
+                json!({"workbench_selected":v.selected_entity_ids(), "workbench_asset":v.selected_asset_id()}),
+            )
+        } else if let Some(v) = component.as_any_mut().downcast_mut::<Input>() {
             Some(json!({"input":v.value()}))
         } else if let Some(v) = component.as_any_mut().downcast_mut::<Checkbox>() {
             Some(json!({"checkbox":v.is_checked(),"disabled":v.is_disabled()}))
@@ -76,7 +131,9 @@ pub(super) fn measurements(root: &mut dyn Component) -> Vec<Value> {
     let mut result = Vec::new();
     walk(root, &mut |component| {
         let any = component.as_any_mut();
-        let kind = if any.is::<Button>() {
+        let kind = if any.is::<EditorWorkbench>() {
+            "workbench"
+        } else if any.is::<Button>() {
             "button"
         } else if any.is::<Input>() {
             "input"

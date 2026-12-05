@@ -10,6 +10,8 @@
 
 ## 能力目录与架构
 
+在线组件实验室由Rust内置注册表生成九个功能域，支持检索、源码、实际状态和浅/深主题。注册条目明确区分控件与基础设施、有交互示例与仅有API；不会把登记数量当作生产完成度。除基础控件外，专业工作台组合展示原Dock、层级、资源与Inspector的衔接；其中2D示意视口和仅记录的宿主命令都有标注。原生用`cargo run --example minimal -- --catalog`可读取同一目录，详见[完整演示说明](examples/minimal/README.md)。
+
 | 层次 | 当前入口 | 宿主责任 |
 | --- | --- | --- |
 | 组件 | Button、Input、Checkbox、Slider、Tree、Table、Tabs、Menu 等根导出 | 提供真实数据、命令和可用状态 |
@@ -22,6 +24,8 @@
 受支持入口在 crate 根和 `prelude`。更宽内部路径由 `experimental-api` 显式开启，在 0.x 期间可能调整；不要将内部模块当长期稳定接口。
 
 ## 安装和目录
+
+2026-12-05本地有限验证：库1332项通过、22项原ignored保留；公开目录2合同及示例目录1合同通过。真实Chrome最终六组入口通过键鼠/状态/图像检查，包含层级选择→Inspector；九域44登记中23项有示例映射，其余21项明确保留为API入口。390px窄视口保持Canvas DIP并内部滚动。工作台画布为2D示意，命令只记录；未由此认证完整3D编辑器、全控件状态、Web IME、无障碍或生产性能。
 
 需要 Rust 1.94 或以上、wgpu 29、winit 0.30。下文默认从**独立 xor-ui 仓库根目录**执行：
 
@@ -73,7 +77,7 @@ cargo test -p xor-ui --lib
 cargo doc -p xor-ui --no-deps --open
 ```
 
-[最小示例](examples/minimal/README.md)默认保留按钮与输入框，也可选择四组组件展示，例如 `cargo run -p xor-ui --example minimal -- controls`。原生字体来自系统，未打包商业字体。示例持续重绘，不能据此证明空闲功耗已经优化。
+[最小示例](examples/minimal/README.md)原生默认保留按钮与输入框，另有controls、data、layout、feedback、workbench五组，例如 `cargo run -p xor-ui --example minimal -- workbench dark`。原生字体来自系统，未打包商业字体。示例持续重绘，不能据此证明空闲功耗已经优化。
 
 ## WASM：Rust 宿主与 JS 启动
 
@@ -89,7 +93,7 @@ python -m http.server 8080 --directory examples/minimal
 
 CLI 版本以当前 lock 为准，本候选使用 0.2.118；自定义 target 用实际路径。在 Xor 根运行时，最后两行的示例目录改成 `crates/xor-ui/examples/minimal`。浏览器访问 localhost；远端使用 HTTPS，需要可用 WebGPU，无 WebGL 自动回退。
 
-页面可点击 **使用示例字体启动**，从同一站点加载 3.28 MiB 的开源 `Xor UI Demo Sans`；也保留自选字体入口。随例字体是官方 Noto Sans CJK SC 2.004 的改名子集，按 SIL OFL 1.1 分发，覆盖 ASCII、Latin-1、GB2312 与当前演示文字，不是完整 CJK 字库。来源、哈希和完整许可见[字体记录](examples/minimal/assets/FONT-PROVENANCE.md)。
+页面默认自动加载同站点3.28 MiB的开源`Xor UI Demo Sans`并进入controls；`?manual=1`保留自选字体入口。随例字体是官方Noto Sans CJK SC 2.004的改名子集，按SIL OFL 1.1分发，覆盖ASCII、Latin-1、GB2312与当前演示文字，不是完整CJK字库。来源、哈希和完整许可见[字体记录](examples/minimal/assets/FONT-PROVENANCE.md)。
 
 自行接入字体字节时，以 **示例导出** 而非全库 JS 组件绑定启动：
 
@@ -106,7 +110,7 @@ input.addEventListener("change", async () => {
 
 `start` 先安装字体，再创建 UI 并启动原事件循环。应只启动一次；GPU 初始化完成和失败由原宿主报告，函数返回不代表首帧已呈现。示例的两个字体入口共享一次启动闸门，读取中同时禁用；已调用 Rust 后必须刷新页面才能换字体。自选字体只在页面本地读取，不上传；中文示例须选含中文字形的字体。**没有通用 JS `new Button()` 绑定**，组件逻辑仍由 Rust 编写。
 
-四组展示使用同一个宿主。页面 query 和原生最后一个参数选择同名组；页面导航会重新加载，需再次点击示例字体启动或自选字体。JS 直接接线时将上例的 `start(bytes)` 换为 `start_gallery(bytes, "controls")`，并从同一模块导入 `start_gallery`，不能连续启动两次。
+六个入口使用同一个宿主，页面query和原生首参数选择同名组；浏览器导航重载后自动加载开源字体。JS可用`start_showcase(bytes, "controls", "dark", 720, 560)`显式指定主题与DIP尺寸，或保留原`start(bytes)`/`start_gallery(bytes, "controls")`；每页只启动一次。
 
 | 入口 | 已接入的展示内容 | 本页没有证明的能力 |
 | --- | --- | --- |
@@ -160,7 +164,7 @@ Switch 原生专项 5 项通过（0 失败、0 忽略），包含真实 `Down→
 | 原生系统能力 | PowerShell、子进程、任意本地路径、桌面窗口边框不会自动成为浏览器能力 |
 | 输入和可访问性 | Web 中文 IME 组合输入/候选窗尚未接通；屏幕阅读器、移动触摸和长时间恢复仍须专项验证 |
 
-Pages 首页提供能力目录及 `minimal` 的基础/四组展示导航；组件全集、Canvas 与 Renderer 组合演示按实际实现加入，不能预先标记完成。普通 CI 编译、隐藏窗口 GPU 验收、浏览器操作和图像质量分别报告。`visual-test-support` 仅开启现有离屏验收接口。
+Pages首页进入能力目录与六个示例入口；组件全集和真实3D的UI/Renderer组合仍按实际验收补齐，不预先标记完成。普通CI编译、隐藏窗口GPU验收、浏览器操作和图像质量分别报告。`visual-test-support`仅开启现有离屏验收接口。
 
 ## 构建、预览和部署 Pages
 

@@ -1,5 +1,5 @@
 //! 真实输入组件：点击/键盘/拖动改变组件自身模型，宿主读取结果。
-use super::widgets::{action_button, label, row, SharedActions};
+use super::widgets::{SharedActions, action_button, label, row};
 use xor_ui::{
     Checkbox, CheckboxConfig, Input, InputConfig, LayoutContainer, RadioGroup, RadioOption, Select,
     SelectConfig, SelectOption, Slider, Switch, SwitchConfig,

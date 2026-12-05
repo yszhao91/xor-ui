@@ -1,5 +1,5 @@
 //! 仅连接真实反馈：菜单选择、Tooltip hover、Alert关闭与Modal动作回传。
-use super::widgets::{action_button, label, SharedActions};
+use super::widgets::{SharedActions, action_button, label};
 use xor_ui::{Alert, AlertConfig, LayoutContainer, Menu, MenuItem, Tooltip, TooltipPlacement};
 
 pub(super) fn build(root: &mut LayoutContainer, actions: &SharedActions) {

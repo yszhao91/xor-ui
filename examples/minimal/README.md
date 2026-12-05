@@ -2,7 +2,7 @@
 
 入口 [minimal.rs](../minimal.rs)和 [app.rs](app.rs)使用同一 `UiRuntime`、事件适配、字体和 `WgpuBackend`。只有窗口/浏览器启动边界不同，不创建第二套 UI。
 
-示例默认提供真实按钮与文本输入，另有四组组件展示；均读取原组件模型报告状态，不把鼠标坐标当成交互成功。它持续重绘，不证明生产空闲功耗已经优化。**本地 Chrome 已通过 controls/data/layout/feedback 的指定交互和跨事件异步帧；Switch 点击缺陷已在原路径复验通过。** 具体已测范围见后文，不能外推到全部控件状态。
+原生无参数保留最小按钮/输入示例；浏览器默认展示controls，另有data/layout/feedback/workbench及basic入口。均读取原组件模型，不把鼠标坐标当成交互成功。它持续重绘，不证明生产空闲功耗已优化。历史Chrome交互与异步帧结果见后文；本轮目录/工作台/主题的结果另记，不能沿用旧快照证明新代码通过。
 
 后续目视发现旧 controls 图中 Switch 虽已切换值、轨道变蓝，把手仍在左侧；旧状态断言没有覆盖该动画缺陷。当前已接原 Runtime 动画钩子和 `WinitRuntimeHost::tick`，新增的 Runtime/真实 Shape 顶点回归连同原 Switch 合同 **7 项通过**。`ui-switch-animation-browser-r1` 已在 Chrome 158 用内置开源字体验证左→右→左→右的实际像素及原组件值，最终截图也确认开启时把手在右侧；其余原 controls 指定操作仍通过。`ui-switch-animation-async-browser-r1` 同时通过真实 setTimeout 恢复、异步/后续帧呈现、按钮与英文输入删除，无页面或 GPU 错误；这些是独立新证据，不沿用旧状态断言充当动画通过。打包版本、制品时间与哈希见 `ui-switch-animation-bindgen-r1.log`；本机验证不代表其它平台或 Xor App 全部宿主已迁移。
 
@@ -33,23 +33,28 @@ python -m http.server 8080 --directory examples/minimal
 
 从 **Xor 根**运行时，两处示例目录改为 `crates/xor-ui/examples/minimal`。如果使用自定义 target，读取实际输出路径；Xor 内先通过原空间准入，保持 `CARGO_INCREMENTAL=0`。CLI 必须与 lock 中的 wasm-bindgen 精确匹配，本候选为 0.2.118。
 
-打开 localhost 地址，点击 **使用示例字体启动**，即可从同一站点加载随例分发的开源 `Xor UI Demo Sans` OTF 子集，无需上传文件。它来自官方 Noto Sans CJK SC 2.004，保留 ASCII、Latin-1、GB2312 与当前示例文字；不是完整 CJK 字库。派生字体已改名，按 SIL OFL 1.1 分发，完整来源/许可/字形清单见 [字体记录](assets/FONT-PROVENANCE.md)。该入口已在下文独立的 `ui-bundled-font-*-r1` 记录中取得真实浏览器出图及基础/controls 指定交互结果。
+打开localhost会自动加载随例分发的开源`Xor UI Demo Sans` OTF子集并启动，默认展示输入组件。`?manual=1`保留手动选字体入口，`?gallery=basic`显示最小接入。字体来自官方Noto Sans CJK SC 2.004，保留ASCII、Latin-1、GB2312与原示例文字，不是完整CJK字库；派生字体已改名，按SIL OFL 1.1分发，见[来源与字形清单](assets/FONT-PROVENANCE.md)。下方旧浏览器回执属于各自快照，新目录、工作台和主题需按本轮回执另验，不能沿用旧记录充当通过。
 
 也可选择有许可的 TTF/OTF/TTC 字体，中文示例须含中文字形；自选字体通过 File API 只在此页内读取，不上传或随包分发。两个入口共用一次启动闸门：读取中同时禁用，只有尚未调用 Rust 的读取失败可重试；一旦调用原 `start/start_gallery`，成功或失败都必须刷新后才能换字体，不能重新启动 Winit。切换分类会重新加载页面。
 
 不能直接 `file://` 打开；远端需 HTTPS 和可用 WebGPU，无 WebGL 回退。下文旧实测使用本机 `msyh.ttc`，它不随库或站点分发；新增内置字体记录独立列出。中文字形显示不代表中文 IME 输入可用。
 
-## 四组展示与覆盖边界
+## 目录、示例与覆盖边界
+
+左侧九个功能域由`ComponentRegistry::with_builtins()`直接投影，支持按组件名/域检索；已接示例与仅有API的条目分开标记。44条注册记录包含基础设施，不能称为44个已完整验收的控件。未接示例的能力仍保留可查，不用无关演示伪装覆盖。可在无图形环境执行`cargo run -p xor-ui --example minimal -- --catalog`读取同一JSON。
+
+页面提供原Rust装配源码、实际组件值、浅/深主题（`?theme=dark`），不以DOM重画控件。浏览器的中文IME、原生无障碍映射与生产大数据性能仍需单独验收。
 
 | 原生参数 / Web query | 可操作内容 | 明确未覆盖 |
 | --- | --- | --- |
-| 无参数 / 无 query 或 `?gallery=basic` | 原 Button、Input；点击、文本、选区、复制粘贴 | 浏览器中文 IME 候选窗 |
+| 无参数 / `?gallery=basic` | 原 Button、Input；点击、文本、选区、复制粘贴 | 浏览器中文 IME 候选窗；无query默认是controls |
 | `controls` / `?gallery=controls` | Button 点击计数、Input、Checkbox/禁用态、RadioGroup、Switch、Slider、Select/禁用选项 | 全组件与全部组合状态 |
 | `data` / `?gallery=data` | Tree 展开与选择；List 20 项滚动/选择；Table 12 行排序、选择、每页 4 行 | 真实文件 IO、资产导入与大数据规模 |
 | `layout` / `?gallery=layout` | Tabs 激活面板、Card、Flex 工具组、ScrollView、缩放布局 | 工作台停靠、多窗口、Canvas 场景 |
 | `feedback` / `?gallery=feedback` | Menu 反馈、Tooltip、可关闭 Alert、Modal 确认/取消/Escape/标题拖动 | 真实文件保存、Drawer/Popover、复杂浮层组合 |
+| `workbench` / `?gallery=workbench` | 原EditorWorkbench的Dock、层级、资源与Inspector组合；读取真实选择与宿主命令意图 | 视口是明确标注的2D示意；不实际存盘、不执行App/终端命令、不证明三维渲染 |
 
-页面顶部导航切组会重新加载，须再次点击示例字体启动或自选字体；原生只接受四个组名，未知名称返回错误。菜单命令记录动作，不实际写文件。操作后检查原模型状态和视觉反馈，不能仅看页面入口存在。
+页面导航切组重新加载并自动用示例字体启动；手动模式仍需选择。原生接受表中的五个组名，未知名称返回错误；第二参数可设`dark`。菜单命令记录动作，不实际写文件。操作后核对原模型和画面，不能仅看页面入口存在。
 
 ## JS 启动合同
 
@@ -110,4 +115,4 @@ Switch 原生 `ui-switch-native.log` 实际为 5 项通过、0 失败、0 忽略
 
 计划由 [xor-ui Pages 首页](https://yszhao91.github.io/xor-ui/)链接构建后的 `demos/`；例如 `demos/?gallery=data` 或 `demos/?async-frame=1`。独立仓库先生成真实 `pkg`，执行 `cargo doc --no-deps -p xor-ui`，然后 `python scripts/build_site.py --output _site` 和 `python -m http.server 8080 --directory _site`。组装脚本不运行 Cargo，要求真实 `target/doc/xor_ui/index.html`，输出目录必须尚不存在。分发 `assets/` 时须同时保留 OTF、OFL、版权与来源文件；不能只复制字体二进制而去掉许可。
 
-默认分支 `.github/workflows/pages.yml` 构建成功后部署，PR 只构建；Settings → Pages → Source 须选择 GitHub Actions。共用站点工具 32 项测试已通过，认证和公网部署仍待完成。只有部署实际成功并打开验证后才算上线；源码页面或 CI 配置不是验收结果。`pkg` 为可重建制品。详细边界见 [Rust/Web 接入](../../docs/RUST_WEB_INTEGRATION.md)。
+默认分支`.github/workflows/pages.yml`成功后部署，PR只构建；Pages Source使用GitHub Actions。站点已在2026-12-04完成公开部署与有限浏览器验证；本轮新目录和组合示例仍须以对应提交的CI/制品/公网回执另验，不能让旧部署替新代码背书。`pkg`为可重建制品，源码、构建和实际交互分开确认。详细边界见[Rust/Web接入](../../docs/RUST_WEB_INTEGRATION.md)。

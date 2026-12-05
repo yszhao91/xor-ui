@@ -24,16 +24,18 @@ export function bindFontStart(input, button, status, launchRust) {
       }
     }
   }
-  button.addEventListener('click', () => launch(async () => {
+  const startBundled = () => launch(async () => {
     const response = await fetch(new URL('./assets/xor-ui-demo-sans.otf', import.meta.url));
     if (!response.ok) throw new Error(`示例字体 HTTP ${response.status}`);
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength >= 5 * 1024 * 1024) throw new Error('示例字体超过声明的 5 MiB 预算');
     return bytes;
-  }, 'bundled:Xor UI Demo Sans'));
+  }, 'bundled:Xor UI Demo Sans');
+  button.addEventListener('click', startBundled);
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     if (file) void launch(() => file.arrayBuffer(), 'local-file');
   });
   disable(false);
+  return { startBundled };
 }

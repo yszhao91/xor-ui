@@ -1,4 +1,4 @@
-//! 有限组件目录；四组均装配到同一个UiRuntime，不启用实验API或第二UI。
+//! 有限组件目录；基础控件与专业组合装配到同一个UiRuntime，不启用第二UI。
 #[path = "gallery/controls.rs"]
 mod controls;
 #[path = "gallery/data.rs"]
@@ -13,6 +13,8 @@ mod root;
 mod snapshot;
 #[path = "gallery/widgets.rs"]
 mod widgets;
+#[path = "gallery/workbench.rs"]
+mod workbench;
 
 pub use root::Gallery;
 
@@ -22,6 +24,7 @@ pub enum Category {
     Data,
     Layout,
     Feedback,
+    Workbench,
 }
 
 impl Category {
@@ -31,7 +34,8 @@ impl Category {
             "data" => Ok(Self::Data),
             "layout" => Ok(Self::Layout),
             "feedback" => Ok(Self::Feedback),
-            _ => Err("未知演示分类；请选择controls、data、layout或feedback"),
+            "workbench" => Ok(Self::Workbench),
+            _ => Err("未知演示分类；请选择controls、data、layout、feedback或workbench"),
         }
     }
     pub fn key(self) -> &'static str {
@@ -40,6 +44,7 @@ impl Category {
             Self::Data => "data",
             Self::Layout => "layout",
             Self::Feedback => "feedback",
+            Self::Workbench => "workbench",
         }
     }
     pub fn title(self) -> &'static str {
@@ -48,6 +53,7 @@ impl Category {
             Self::Data => "树、列表与表格",
             Self::Layout => "标签页与布局",
             Self::Feedback => "反馈与菜单",
+            Self::Workbench => "编辑器工作台组合",
         }
     }
 }

@@ -18,8 +18,8 @@
   "demo": {
     "directory": "examples/minimal",
     "binding": "minimal",
-    "title": "组件与输入",
-    "description": "共享 Rust 组件、字体加载、按钮与文本输入；中文 IME 尚待补齐。"
+    "title": "原生组件实验室",
+    "description": "九个功能域、可检索组件目录、实际控件状态、源码和工作台组合；中文 IME 仍待补齐。"
   },
   "capabilities": [
     {

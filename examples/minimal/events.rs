@@ -35,7 +35,7 @@ impl ApplicationHandler<UserEvent> for App {
             let proxy = self.proxy.clone();
             wasm_bindgen_futures::spawn_local(async move {
                 let result = WgpuBackend::new_async(&window).await;
-                let _ = proxy.send_event(UserEvent::Ready(result));
+                let _ = proxy.send_event(UserEvent::Ready(Box::new(result)));
             });
         }
     }
@@ -43,7 +43,7 @@ impl ApplicationHandler<UserEvent> for App {
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         #[cfg(target_arch = "wasm32")]
         match event {
-            UserEvent::Ready(result) => self.ready(event_loop, result),
+            UserEvent::Ready(result) => self.ready(event_loop, *result),
             UserEvent::AsyncReady(completed) => self.complete_async_frame(*completed),
             UserEvent::Wake => {
                 if let Some(window) = &self.window {

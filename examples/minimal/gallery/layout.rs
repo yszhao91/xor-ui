@@ -1,5 +1,5 @@
 //! 标签激活与可滚动/换行布局直接复用公开Tabs、FlexBox和Container。
-use super::widgets::{action_button, label, row, SharedActions};
+use super::widgets::{SharedActions, action_button, label, row};
 use xor_ui::{LayoutContainer, Tab, TabType, Tabs, TabsConfig, TypographyText};
 
 pub(super) fn build(root: &mut LayoutContainer, actions: &SharedActions) {
