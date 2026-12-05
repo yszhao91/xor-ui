@@ -1,6 +1,6 @@
 //! 原路径命中的数学适配；开放闭合、规则和变换不产生第二份路径状态。
 use super::{CanvasFillRule, CanvasPath, Point, Transform2D};
-use xor_math::geometry::{SignedWinding, WindingError, winding_number};
+use rcmg_geometry::{SignedWinding, WindingError, winding_number};
 
 /// Canvas 路径查询无法获得可认证的本地点或绕数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

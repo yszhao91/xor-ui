@@ -40,7 +40,7 @@ The exported repository includes manifests, public resources and dependency reco
 xor-ui = { path = "../xor-ui" }
 ```
 
-For Git use, pin the full published `rev` and copy **all application-root patches from `EXPORT.md`**, including Naga, NagaOil and winit. A dependency's patch table does not propagate to its consumers. UI's public infrastructure, such as xor-gpu, xor-document and xor-math, comes from one xor-render revision; algorithms come from one RCMG revision. Use those same revisions for direct dependencies. Mixing path/Git sources creates different public types and device identities.
+For Git use, pin the full published `rev` and copy **all application-root patches from `EXPORT.md`**, including Naga, NagaOil and winit. A dependency's patch table does not propagate to its consumers. UI's public infrastructure, such as xor-gpu, xor-document, comes from one xor-render revision; algorithms come from one RCMG revision. Use those same revisions for direct dependencies. Mixing path/Git sources creates different public types and device identities.
 
 ```rust
 use xor_ui::{Button, ButtonConfig, Input, InputConfig, LayoutContainer, UiRuntime};

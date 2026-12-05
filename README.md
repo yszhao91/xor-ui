@@ -48,7 +48,7 @@ sudo apt-get install -y libfontconfig1-dev libwayland-dev libxkbcommon-dev fonts
 xor-ui = { path = "../xor-ui" }
 ```
 
-Git 分发验收后可换成 `git = "https://github.com/yszhao91/xor-ui"` 并固定已验证 `rev`。导出依赖中的公共 `xor-gpu`、`xor-document`、`xor-math` 等统一来自 **xor-render 仓库的同一 revision**，算法来自同一 RCMG revision。
+Git 分发验收后可换成 `git = "https://github.com/yszhao91/xor-ui"` 并固定已验证 `rev`。导出依赖中的公共 `xor-gpu`、`xor-document`等统一来自 **xor-render 仓库的同一 revision**，算法来自同一 RCMG revision。
 
 最终应用必须把发行包 `EXPORT.md` 中的 `[patch.crates-io]` 完整复制到**应用根 Cargo.toml**，包含 `naga`、`naga_oil`、`winit` 的同源固定 revision。依赖库自己的 patch 不会传递；只写 `xor-ui` 依赖并不能替代此步骤。UI、Renderer、直接使用的 xor-gpu 不得混用 path/Git 不同来源，否则会产生不同的公共类型。完整接线清单见独立消费者，不能自行拼装一套来源 token。
 

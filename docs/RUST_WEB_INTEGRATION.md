@@ -26,7 +26,7 @@ winit = "0.30"
 ```
 
 独立 xor-ui 仓库的 Cargo.toml 位于根目录；Xor 开发树中的位置才是 crates/xor-ui。
-独立仓库通过固定 Git revision 引用公共 xor-document、xor-gpu、xor-math 和 RCMG，
+独立仓库通过固定 Git revision 引用公共 xor-document、xor-gpu和 RCMG，
 本地联调导出包使用相邻仓库路径。最终应用还须按 EXPORT.md 配置同一来源的 Cargo patch；
 单独复制 crate 目录不构成完整发行物。
 本说明不声称 crates.io 已发布该版本。
