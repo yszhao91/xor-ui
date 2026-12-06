@@ -1,13 +1,13 @@
 {
   "source_state": "committed",
-  "source_commit": "7a18e2ba1040fddafe5d1b5b4ef056c6c88a52ee",
-  "base_commit": "7a18e2ba1040fddafe5d1b5b4ef056c6c88a52ee",
+  "source_commit": "d0c0d38c72ce2a9d9c26f42196c2446798940a6c",
+  "base_commit": "d0c0d38c72ce2a9d9c26f42196c2446798940a6c",
   "recipe": {
     "inputs": [
       {
         "path": "Cargo.toml",
         "kind": "workspace",
-        "sha256": "6a3bfe64efd0f62908fa42305732ce5802e0376127dab3d10d452f360d2e616d"
+        "sha256": "b7c67feda722462717c103364ad558e1ca80767759c43b6e14b7e660c37652b2"
       },
       {
         "path": "crates/xor-asset/Cargo.toml",
@@ -77,7 +77,7 @@
       {
         "path": "rcmg/crates/rcmg-curve/Cargo.toml",
         "kind": "manifest",
-        "sha256": "2d8ef4027b1d557d2ac522e43c4ec1172b0abbe19ad66fa684114179a0f30957"
+        "sha256": "f49697169f7cbb3fae1a5a11ccbf91ec91e325922db6401220c7d948807b5619"
       },
       {
         "path": "rcmg/crates/rcmg-game/Cargo.toml",
@@ -274,12 +274,12 @@
       "repository": "xor-ui",
       "local_dependencies": false,
       "dependency_revisions": {
-        "rcmg": "0b9da8be83ca05ab4f992ca1d05a23eb902431a3",
-        "xor-render": "e17d2152f2806065548151665bc0d26e25554c03"
+        "rcmg": "08cb901422778b430edabee2559abeb4941abf9a",
+        "xor-render": "2b16135ab6b7e90deca3c1aab2776874be12fbaa"
       },
       "distribution": "git"
     },
-    "sha256": "64924fc663976c0129b318c0dc74fa8cd070db41e76ddb07f29e902747ae761e"
+    "sha256": "b59410ef536b819781fad8abd6f00338aa65f9abb50a18a0aaad3afdb29f65df"
   },
   "repository": "xor-ui",
   "mode": "release",
@@ -2328,8 +2328,8 @@
   ],
   "errors": [],
   "dependency_revisions": {
-    "rcmg": "0b9da8be83ca05ab4f992ca1d05a23eb902431a3",
-    "xor-render": "e17d2152f2806065548151665bc0d26e25554c03"
+    "rcmg": "08cb901422778b430edabee2559abeb4941abf9a",
+    "xor-render": "2b16135ab6b7e90deca3c1aab2776874be12fbaa"
   },
   "consumer_patches": [
     "naga",
@@ -2349,7 +2349,7 @@
       "source": "crates/xor-ui/Cargo.toml",
       "path": "Cargo.toml",
       "source_sha256": "11d88b8af7f9732df642cb61e4c958aea9b282b649c1cb18cffc88e8e60272af",
-      "sha256": "286ff2a0fe4d50e15dca5a1888da173657b978ac19b3ad4979fd77628b1acd7c",
+      "sha256": "e2310dcd9f599435e5e845aaec9389456b5cf3fa54f97a05d91aee815f92ed7a",
       "transformed": true
     },
     {
@@ -27031,7 +27031,7 @@
       "source": "examples/oss-ui-render-rust/Cargo.toml",
       "path": "examples/oss-ui-render-rust/Cargo.toml",
       "source_sha256": "3eb276238f9155f5cfaaf80ebe28ee5cf41f9fc3d633e24bb0dae4668d0085de",
-      "sha256": "5eb7f5f08e788acbff0e83188663ba343848f5ea92c6238c15df681f79ab1eac",
+      "sha256": "529d976afcdc64ea3530597f9b330f9281ea57a94f38885dd8539a3545ea8658",
       "transformed": true
     },
     {
@@ -27109,7 +27109,7 @@
     {
       "source": null,
       "path": "EXPORT.md",
-      "sha256": "c166efe85da177117aa15e3e4840b1fc8146f4fa665e797c5f4e0442a2ab0438",
+      "sha256": "fb8ce3c143cdc9cdf5b7b2c978752bc2c1bcfc3814d1dd7049cc5bd3ff9c95fa",
       "transformed": true
     }
   ]
