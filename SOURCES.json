@@ -1,7 +1,7 @@
 {
   "source_state": "committed",
-  "source_commit": "a5675e45b5071923a2eaec4c4bbd7960ea738b26",
-  "base_commit": "a5675e45b5071923a2eaec4c4bbd7960ea738b26",
+  "source_commit": "cbcee06e13efc2ab0bf4a26d87208cbfd959cc13",
+  "base_commit": "cbcee06e13efc2ab0bf4a26d87208cbfd959cc13",
   "recipe": {
     "inputs": [
       {
@@ -142,7 +142,7 @@
       {
         "path": "scripts/oss_release/ci.py",
         "kind": "generator",
-        "sha256": "c1f81281d22b30438bf4aec5ed06da051d5f0d96c2b6c9aea43a865088fdaf71"
+        "sha256": "89206a3bd81869948cf01f7f7632092c658175dd6b88a5a7f0daaefc9b4d6356"
       },
       {
         "path": "scripts/oss_release/committed_snapshot.py",
@@ -252,7 +252,7 @@
       {
         "path": "scripts/oss_release/site.py",
         "kind": "generator",
-        "sha256": "780c3cb7e44da91dfca2cf21e9568691008c1ac941fc77ce09ff2da2de295dbd"
+        "sha256": "48a7da01f075e7c4f6d1a994156f8880e6271ac7732fd0109b27a009fc2a4cb8"
       },
       {
         "path": "scripts/oss_release/site_builder.py",
@@ -274,12 +274,12 @@
       "repository": "xor-ui",
       "local_dependencies": false,
       "dependency_revisions": {
-        "rcmg": "bde0ec5a0f3565ec0b3ebc465114d606648655a7",
-        "xor-render": "d001eec4a5a4acad569777863ba586ef5e23acdf"
+        "rcmg": "d1f5804dc7c6ba84e3137bdb2f71aadd1709cae5",
+        "xor-render": "24f8e7fc8873758e3ab6734c51d81ba1c260e10c"
       },
       "distribution": "git"
     },
-    "sha256": "c495fdb7919d01696495504d2571f6d1b53058f33648dbc0ee08b15f1ec868fa"
+    "sha256": "ceddad4c2b435bd65df2f4c2981d7ad305875349e323c8150720df6869b53f73"
   },
   "repository": "xor-ui",
   "mode": "release",
@@ -2328,8 +2328,8 @@
   ],
   "errors": [],
   "dependency_revisions": {
-    "rcmg": "bde0ec5a0f3565ec0b3ebc465114d606648655a7",
-    "xor-render": "d001eec4a5a4acad569777863ba586ef5e23acdf"
+    "rcmg": "d1f5804dc7c6ba84e3137bdb2f71aadd1709cae5",
+    "xor-render": "24f8e7fc8873758e3ab6734c51d81ba1c260e10c"
   },
   "consumer_patches": [
     "naga",
@@ -2349,7 +2349,7 @@
       "source": "crates/xor-ui/Cargo.toml",
       "path": "Cargo.toml",
       "source_sha256": "11d88b8af7f9732df642cb61e4c958aea9b282b649c1cb18cffc88e8e60272af",
-      "sha256": "b00f0ff7962286aa2a6dd35c1d1b002b60358d08e021d0049a4c7b946796bf0c",
+      "sha256": "4ff59c9f2311c298c9bd9c3f929bdeced6026b2ba29e812523aae19fc90e9c7b",
       "transformed": true
     },
     {
@@ -27031,7 +27031,7 @@
       "source": "examples/oss-ui-render-rust/Cargo.toml",
       "path": "examples/oss-ui-render-rust/Cargo.toml",
       "source_sha256": "3eb276238f9155f5cfaaf80ebe28ee5cf41f9fc3d633e24bb0dae4668d0085de",
-      "sha256": "2e57cfe16b78ec467a57699b26812217a65b3e5a9552052e4fb87b958c10c9a1",
+      "sha256": "d65f1eb63817b65c9824ba225879edf88204ec8072d2e1cd95116abdfd4c3960",
       "transformed": true
     },
     {
@@ -27109,7 +27109,7 @@
     {
       "source": null,
       "path": "EXPORT.md",
-      "sha256": "35b258d0b9a7eaf2449e2c9f3b7a7de9f628222bf835fbcce20e0aab66b24c7e",
+      "sha256": "5501aae1bd0be5d420d1b997aae395f1d2e7b518e3a51cefe29d11dabb47a859",
       "transformed": true
     }
   ]
