@@ -93,7 +93,6 @@ impl EditorWorkbench {
             state,
             scene_canvas,
             game_canvas,
-            game_view_enabled: self.game_view_enabled,
             game_exclusive: false,
             menu,
             window_chrome: crate::WindowChrome::default(),

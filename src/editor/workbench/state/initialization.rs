@@ -112,7 +112,10 @@ impl EditorWorkbenchState {
             hovered_asset_id: None,
             hovered_asset_filter: None,
             play_mode: false,
+            camera_drag: None,
+            inline_play: false,
             runtime_paused: false,
+            runtime_clock: (0, 0., false),
             runtime_initializing: false,
             empty_inspector: EditorInspector::new(InspectorSession::new(InspectorDocument::new(
                 Vec::new(),

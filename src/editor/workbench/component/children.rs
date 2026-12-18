@@ -94,7 +94,9 @@ impl EditorWorkbench {
         if tools_visible {
             visitor(&mut state.command_shelf);
         }
-        if !state.project_browser.enabled && visible.iter().any(|key| key == "project") {
+        if (!state.project_browser.enabled || state.project_browser.catalog)
+            && visible.iter().any(|key| key == "project")
+        {
             visitor(&mut state.project_search);
             visitor(&mut state.project_directory);
         }

@@ -22,6 +22,7 @@ pub use errors::{WgpuExternalFrameError, WgpuInitError, WgpuRenderError};
 pub use types::{FrameStatus, WgpuFrameTarget};
 
 pub struct WgpuBackend {
+    surface_instance: wgpu::Instance,
     surface: wgpu::Surface<'static>,
     gpu_context: Arc<xor_gpu::GpuContext>,
     device: Arc<wgpu::Device>,

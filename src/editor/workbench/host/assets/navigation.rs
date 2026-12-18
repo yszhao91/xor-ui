@@ -8,6 +8,16 @@ impl EditorWorkbench {
         let Some(id) = reference.id.as_deref() else {
             return false;
         };
+        if self.profile.persistent_toolbar()
+            && self.read_state(|s| {
+                s.project_browser.enabled
+                    && s.assets
+                        .iter()
+                        .any(|a| a.id == id && a.kind.inspector_type() == reference.asset_type)
+            })
+        {
+            self.show_asset_catalog(false);
+        }
         let columns = self
             .project_content_rect()
             .map(super::super::super::layout::project_tile_columns)

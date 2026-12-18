@@ -50,13 +50,18 @@ impl EditorWorkbenchState {
             }
             EditorAction::SetSceneViewMode(mode) => self.set_scene_view_mode(mode),
             EditorAction::TogglePlayMode => {
-                self.toggle_play_mode();
+                // 宿主接管的工作台只发命令，启动可能异步、失败或被拒绝。
+                if !self.profile.persistent_toolbar() {
+                    self.toggle_play_mode();
+                }
                 self.host_commands
                     .push(EditorWorkbenchCommand::new("runtime/toggle_play"));
             }
             EditorAction::TogglePauseMode => {
                 if self.play_mode && !self.runtime_initializing {
-                    self.runtime_paused = !self.runtime_paused;
+                    if !self.profile.persistent_toolbar() {
+                        self.runtime_paused = !self.runtime_paused;
+                    }
                     self.host_commands
                         .push(EditorWorkbenchCommand::new("runtime/toggle_pause"));
                 }

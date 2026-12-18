@@ -81,7 +81,7 @@ fn restore_repairs_horizontal_sidebar_without_resetting_document_or_terminal_gro
         Horizontal,
         0.65,
         panel("scene", "scene"),
-        panel("game", "game"),
+        panel("notes", "text:notes.md"),
     );
     let terminals = DockNode::new_split(
         "terminal-groups".into(),

@@ -51,6 +51,7 @@ impl WgpuBackend {
             display: None,
         });
 
+        let surface_instance = instance.instance().clone();
         let surface = instance
             .instance()
             .create_surface(window.clone())
@@ -91,6 +92,35 @@ impl WgpuBackend {
         gpu_context
             .ensure_available()
             .map_err(WgpuInitError::DeviceLost)?;
+        Self::for_surface(window, surface_instance, surface, gpu_context).await
+    }
+
+    /// 同一实例与设备的新原生交换链。保留主窗口的设备丢失回调及所有驻留资源。
+    pub async fn shared_window_async(&self, window: &Arc<Window>) -> Result<Self, WgpuInitError> {
+        let surface = self
+            .surface_instance
+            .create_surface(window.clone())
+            .map_err(WgpuInitError::CreateSurface)?;
+        Self::for_surface(
+            window,
+            self.surface_instance.clone(),
+            surface,
+            self.gpu_context.clone(),
+        )
+        .await
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn shared_window(&self, window: &Arc<Window>) -> Result<Self, WgpuInitError> {
+        pollster::block_on(self.shared_window_async(window))
+    }
+
+    async fn for_surface(
+        window: &Arc<Window>,
+        surface_instance: wgpu::Instance,
+        surface: wgpu::Surface<'static>,
+        gpu_context: Arc<xor_gpu::GpuContext>,
+    ) -> Result<Self, WgpuInitError> {
         let adapter = gpu_context.adapter();
         let device = gpu_context.device().clone();
         let queue = gpu_context.queue().clone();
@@ -201,6 +231,7 @@ impl WgpuBackend {
             },
         )?;
         Ok(Self {
+            surface_instance,
             surface,
             gpu_context,
             device,

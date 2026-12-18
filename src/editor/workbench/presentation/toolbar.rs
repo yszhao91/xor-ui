@@ -4,12 +4,14 @@ use super::super::*;
 
 #[cfg(test)]
 mod availability_tests;
+mod camera;
 mod context;
 mod document_groups;
 mod group_styles;
 mod grouped;
 mod interaction;
 pub(super) mod model;
+mod play;
 mod responsive;
 mod ribbon_budget;
 mod sidebar;
@@ -27,9 +29,11 @@ impl EditorWorkbench {
     ) -> Option<&'a str> {
         let key = component_key?;
         if key.starts_with("edit_mode/")
+            || key.starts_with("camera/drag/")
             || key.starts_with("edit_tool/")
             || key.starts_with("window/workspace/")
             || key.starts_with("ribbon/")
+            || matches!(key, "catalog/toggle" | "window_play")
             || key == "window/show/tools"
             || key == "toolbar/overflow"
         {
@@ -106,6 +110,7 @@ impl EditorWorkbench {
         self.synchronize_toolbar_model();
         self.synchronize_workspace_toolbar();
         Component::render(&mut self.toolbar, ctx);
+        self.draw_play_clock(ctx);
     }
 }
 

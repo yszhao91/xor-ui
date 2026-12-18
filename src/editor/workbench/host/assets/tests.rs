@@ -156,3 +156,14 @@ fn large_catalog_search_materializes_only_cached_matches_and_visible_tiles() {
     assert_eq!(tiles.len(), 1);
     assert_eq!(tiles[0].0.id, "asset:9876");
 }
+
+#[test]
+fn resource_length_follows_reimport_without_opening_other_tabs() {
+    let mut workbench = EditorWorkbench::new(960., 640.);
+    workbench.open_resource_document("Assets/model.glb", 52);
+    workbench.refresh_resource_lengths([("Assets/model.glb", 178), ("Assets/unrelated.glb", 14)]);
+    workbench.read_state(|s| {
+        assert_eq!(s.resource_documents.len(), 1);
+        assert_eq!(s.resource_documents["Assets/model.glb"], 178);
+    });
+}

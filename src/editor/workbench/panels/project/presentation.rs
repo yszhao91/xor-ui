@@ -107,3 +107,31 @@ mod tests {
         assert_eq!(path.as_deref(), Some("Assets/Meshes/岩石.glb"));
     }
 }
+
+pub(super) fn distinct_name(asset: &EditorAsset, tiles: &[(EditorAsset, Rect)]) -> String {
+    let mut label = asset.name.clone();
+    for part in asset.path.rsplit(['/', '\\']).filter(|s| !s.is_empty()) {
+        if !tiles.iter().any(|(other, _)| {
+            other.id != asset.id
+                && other.name == asset.name
+                && format!("{}/{}", other.path.replace('\\', "/"), other.name).ends_with(&label)
+        }) {
+            break;
+        }
+        label = format!("{part}/{label}");
+    }
+    label
+}
+
+#[test]
+fn identical_file_names_show_enough_parent_directories() {
+    use crate::EditorAssetKind;
+    let tiles = ["tiles/0/0", "tiles/1/0", "tiles/0/1"].map(|path| {
+        (
+            EditorAsset::new(path, "0.glb", EditorAssetKind::Model, path),
+            Rect::new(0., 0., 1., 1.),
+        )
+    });
+    assert_eq!(distinct_name(&tiles[0].0, &tiles), "0/0/0.glb");
+    assert_eq!(distinct_name(&tiles[2].0, &tiles), "1/0.glb");
+}

@@ -11,6 +11,8 @@ pub(in crate::editor::workbench) struct StatusModelKey {
     scene_name: String,
     scene_modified: bool,
     scene_tool: SceneToolMode,
+    camera_drag: Option<&'static str>,
+    inline_play: bool,
     play_mode: bool,
     runtime_paused: bool,
     runtime_initializing: bool,
@@ -29,6 +31,8 @@ impl StatusModelKey {
             scene_name: state.scene_name.clone(),
             scene_modified: state.scene_modified,
             scene_tool: state.scene_tool,
+            camera_drag: state.camera_drag,
+            inline_play: state.inline_play,
             play_mode: state.play_mode,
             runtime_paused: state.runtime_paused,
             runtime_initializing: state.runtime_initializing,
@@ -45,6 +49,8 @@ impl StatusModelKey {
             && self.scene_name == state.scene_name
             && self.scene_modified == state.scene_modified
             && self.scene_tool == state.scene_tool
+            && self.camera_drag == state.camera_drag
+            && self.inline_play == state.inline_play
             && self.play_mode == state.play_mode
             && self.runtime_paused == state.runtime_paused
             && self.runtime_initializing == state.runtime_initializing
@@ -87,7 +93,25 @@ impl EditorWorkbench {
             StatusBarItem::text("ready", t("editor.ready")).tone(StatusBarItemTone::Success)
         };
         let feedback = guidance::for_state(state, profile);
-        let tool_status = if feedback.shortcut.is_empty() {
+        let en = crate::current_language() == crate::Language::En;
+        let tool_status = if state.inline_play {
+            if en {
+                "F5 to stop".into()
+            } else {
+                "F5 结束运行".into()
+            }
+        } else if let Some(tool) = state.camera_drag {
+            match (tool, en) {
+                ("camera/drag/orbit", false) => "左键环绕 · 中键平移 · 滚轮缩放",
+                ("camera/drag/pan", false) => "左键平移 · Alt + 左键环绕",
+                ("camera/drag/dolly", false) => "左键上下拖动推拉",
+                ("camera/drag/orbit", true) => "Drag to orbit · MMB pan · Wheel zoom",
+                ("camera/drag/pan", true) => "Drag to pan · Alt + LMB orbit",
+                (_, true) => "Drag vertically to dolly",
+                _ => "相机",
+            }
+            .into()
+        } else if feedback.shortcut.is_empty() {
             feedback.label
         } else {
             format!("{} ({})", feedback.label, feedback.shortcut)
@@ -108,6 +132,21 @@ impl EditorWorkbench {
                 StatusBarItem::text("guidance", feedback.hint)
                     .tone(StatusBarItemTone::Muted)
                     .min_visible_width(1180.0),
+            );
+        }
+        if profile.persistent_toolbar() && !state.inline_play && state.project_browser.scene_active
+        {
+            items.push(
+                StatusBarItem::text(
+                    "camera.navigation",
+                    if en {
+                        "RMB + WASD · Q/E · Shift"
+                    } else {
+                        "右键 + WASD 飞行 · Q/E 升降 · Shift 加速"
+                    },
+                )
+                .tone(StatusBarItemTone::Muted)
+                .min_visible_width(1120.),
             );
         }
         items.extend([

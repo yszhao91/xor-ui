@@ -58,6 +58,19 @@ impl EditorWorkbench {
         self.dock_layout.activate_tab_by_key(&key);
         self.dock_layout.layout();
     }
+    /// 热重载同步源文件长度。只更新已打开的只读标签，不重新激活或覆盖作者状态。
+    pub fn refresh_resource_lengths<'a>(&self, entries: impl IntoIterator<Item = (&'a str, u64)>) {
+        self.with_state(|state| {
+            if state.resource_documents.is_empty() {
+                return;
+            }
+            for (path, bytes) in entries {
+                if let Some(len) = state.resource_documents.get_mut(path) {
+                    *len = bytes;
+                }
+            }
+        });
+    }
     /// 有界只读摘要，与文本和领域作者共用宿主查询；关闭即不再列出。
     pub fn resource_document_metadata(
         &self,
@@ -83,6 +96,41 @@ impl EditorWorkbench {
         })
     }
 }
+fn viewable(asset: &EditorAsset) -> bool {
+    asset.kind == EditorAssetKind::Model
+        && !matches!(
+            asset.status,
+            EditorAssetStatus::Failed(_) | EditorAssetStatus::Unsupported
+        )
+}
+
+impl EditorWorkbench {
+    /// 模型文档只依赖有效目录项，不随目录缩略图的生成和逐出销毁。
+    pub fn active_model_view(&self) -> Option<(String, Rect)> {
+        if self.game_exclusive {
+            return None;
+        }
+        let active = self.dock_layout.get_active_panel_rects();
+        self.read_state(|s| {
+            active.iter().find_map(|(key, rect)| {
+                let path = key.strip_prefix(PREFIX)?;
+                let asset = project_browser::grid::asset_for_path(s, path)?;
+                viewable(asset)
+                    .then(|| (asset.id.clone(), model_rect(Self::dock_content_rect(*rect))))
+            })
+        })
+    }
+}
+
+fn model_rect(rect: Rect) -> Rect {
+    Rect::new(
+        rect.x + 8.,
+        rect.y + 42.,
+        (rect.width - 16.).max(1.),
+        (rect.height - 100.).max(1.),
+    )
+}
+
 pub(super) fn render(
     path: &str,
     ctx: &mut UIRenderContext,
@@ -93,56 +141,87 @@ pub(super) fn render(
     let Some(byte_len) = state.resource_documents.get(path) else {
         return;
     };
-    let asset = project_browser::grid::asset_for_path(state, path)
-        .filter(|asset| asset.thumbnail.is_some());
-    let preview = Rect::new(
-        rect.x + 24.,
-        rect.y + 24.,
-        (rect.width - 48.).clamp(1., 640.),
-        if asset.is_some() {
-            (rect.height - 140.).clamp(1., 480.)
-        } else {
-            96.
-        },
-    );
+    let asset = project_browser::grid::asset_for_path(state, path);
+    let preview = model_rect(rect);
     ctx.push_clip(rect);
-    if let Some(asset) = asset {
-        let mut view = crate::AssetItemView::new(asset.clone().into_ui_item())
-            .compact(false)
-            .show_metadata(false)
-            .size(preview.width, preview.height)
-            .position(preview.x, preview.y);
+    panels::drawing::draw_label(
+        ctx,
+        path.rsplit('/').next().unwrap_or(path),
+        preview.x,
+        rect.y + 23.,
+        15.,
+        colors.text,
+    );
+    panels::drawing::draw_panel_block(ctx, preview, 4., colors.active_surface);
+    if asset.is_some_and(viewable) {
+        if preview.width > 500. {
+            panels::drawing::draw_label(
+                ctx,
+                "左键旋转   中键平移   滚轮缩放   F 复位",
+                preview.right() - 268.,
+                rect.y + 23.,
+                12.,
+                colors.subtle_text,
+            );
+        }
+        ctx.mark_external_layer();
+    } else if let Some(EditorAssetStatus::Failed(reason)) = asset.map(|a| &a.status) {
+        // 导入失败时直接展示来源诊断，避免用户对着占位图猜测故障。
+        ctx.push_clip(preview);
+        let width = ((preview.width - 36.) / 14.).max(1.) as usize;
+        let text = format!("导入失败 · {reason}");
+        for (i, line) in text.chars().collect::<Vec<_>>().chunks(width).enumerate() {
+            panels::drawing::draw_label(
+                ctx,
+                &line.iter().collect::<String>(),
+                preview.x + 18.,
+                preview.y + 30. + i as f32 * 21.,
+                14.,
+                colors.text,
+            );
+        }
+        ctx.pop_clip();
+    } else if let Some(asset) = asset.filter(|a| a.thumbnail.is_some()) {
+        let mut view =
+            crate::general::AssetPreviewView::new(asset.kind.ui_type(), asset.thumbnail.clone())
+                .checkerboard(asset.kind == EditorAssetKind::Texture)
+                .size(preview.width, preview.height)
+                .position(preview.x, preview.y);
         view.update_transform(&Transform2D::identity());
         view.render(ctx);
     } else {
         ctx.draw_icon_key(
             &crate::file_icon_key(path, false, false, ctx.theme.colors.text_primary[0] < 0.5),
-            Point::new(preview.x + 16., preview.y + 16.),
+            Point::new(
+                preview.x + preview.width / 2. - 32.,
+                preview.y + preview.height / 2. - 32.,
+            ),
             64.,
             colors.text,
         );
     }
+    let info = asset
+        .map(|a| {
+            a.clone()
+                .into_ui_item()
+                .metadata
+                .remove("detail")
+                .unwrap_or_default()
+        })
+        .unwrap_or_else(|| t("editor.resource.provider_hint"));
     panels::drawing::draw_label(
         ctx,
-        path,
+        &format!("{info} · {byte_len} B · {}", t("editor.resource.readonly")),
         preview.x,
-        preview.bottom() + 24.,
-        14.,
+        preview.bottom() + 21.,
+        13.,
         colors.text,
     );
     panels::drawing::draw_label(
         ctx,
-        &format!("{byte_len} B · {}", t("editor.resource.readonly")),
+        path,
         preview.x,
-        preview.bottom() + 50.,
-        12.,
-        colors.subtle_text,
-    );
-    panels::drawing::draw_label(
-        ctx,
-        &t("editor.resource.provider_hint"),
-        preview.x,
-        preview.bottom() + 76.,
+        preview.bottom() + 43.,
         12.,
         colors.subtle_text,
     );

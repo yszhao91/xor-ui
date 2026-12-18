@@ -137,6 +137,10 @@ impl EditorWorkbenchState {
     }
 
     pub(in crate::editor::workbench) fn set_scene_tool(&mut self, tool: SceneToolMode) {
+        if self.camera_drag.take().is_some() {
+            self.host_commands
+                .push(super::super::EditorWorkbenchCommand::new("camera/drag/off"));
+        }
         self.scene_tool = tool;
         if self
             .scene_edit_mode_registry

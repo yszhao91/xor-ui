@@ -120,6 +120,13 @@ impl EditorWorkbench {
         {
             return false;
         }
+        if key == "project"
+            && self.profile.persistent_toolbar()
+            && self.read_state(|s| s.project_browser.enabled)
+        {
+            self.show_asset_catalog(false);
+            return true;
+        }
         self.show_panel_raw(key);
         self.dock_layout.activate_tab_by_key(key);
         self.dock_layout.layout();

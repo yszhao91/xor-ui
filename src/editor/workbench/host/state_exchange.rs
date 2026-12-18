@@ -21,6 +21,11 @@ impl EditorWorkbench {
         })
     }
 
+    /// 运行时已完成的帧、模拟秒和独立窗口状态。更新读数无需重建工具命令或移动命中区。
+    pub fn set_runtime_clock(&self, frame: u64, seconds: f64, windowed: bool) {
+        self.with_state(|s| s.runtime_clock = (frame, seconds, windowed));
+    }
+
     /// 替换项目设置或编辑器设置的宿主权威快照。
     pub fn set_settings_model(&self, model: EditorSettingsModel) -> bool {
         let styles = match model.tool_group_styles() {

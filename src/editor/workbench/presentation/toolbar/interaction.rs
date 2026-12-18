@@ -171,6 +171,23 @@ impl EditorWorkbench {
         } else if let Some(command) = clicked.and_then(|key| key.strip_prefix("ribbon/command/")) {
             self.apply_menu_result(ctx, Some(command.into()), None);
             self.synchronize_toolbar_model();
+        } else if let Some(mode) = clicked.and_then(super::camera::mode) {
+            self.with_state(|state| {
+                state.camera_drag = (state.camera_drag != Some(mode)).then_some(mode);
+                state.host_commands.push(EditorWorkbenchCommand::new(
+                    state.camera_drag.unwrap_or("camera/drag/off"),
+                ));
+            });
+            self.synchronize_toolbar_model();
+            ctx.clear_focus();
+        } else if clicked == Some("window_play") {
+            self.dispatch_action(EditorAction::QueueHostCommand(EditorWorkbenchCommand::new(
+                "runtime/window",
+            )));
+            ctx.clear_focus();
+        } else if clicked == Some("catalog/toggle") {
+            self.show_asset_catalog(true);
+            ctx.clear_focus();
         } else if clicked == Some("window/show/tools") {
             self.show_panel("tools");
             ctx.clear_focus();

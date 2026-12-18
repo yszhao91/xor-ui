@@ -5,7 +5,7 @@ impl EditorWorkbench {
     /// 读取当前Dock与模式决定的场景视口客户区矩形，不依赖Canvas的世界缓存。
     /// 与原指针/渲染复用同一内容区和视口规则；不修改最近渲染请求或触发回调。
     pub fn scene_canvas_world_rect(&self) -> Option<crate::Rect> {
-        if self.game_exclusive {
+        if self.game_exclusive || self.inline_play() {
             return None;
         }
         let panel = self
@@ -35,31 +35,23 @@ impl EditorWorkbench {
     }
     /// 全屏借用同一个游戏画布，保留停靠树、工作区和作者布局。
     pub fn set_game_exclusive(&mut self, enabled: bool) -> bool {
-        if self.game_exclusive == enabled
-            || (enabled && (!self.game_view_enabled || self.mode != WorkbenchMode::Main))
-        {
+        if self.game_exclusive == enabled || (enabled && self.mode != WorkbenchMode::Main) {
             return false;
         }
         self.game_exclusive = enabled;
         true
     }
 
-    /// 开启独立游戏面板，场景与游戏Canvas始终是不同组件。
-    pub fn enable_game_view(&mut self) -> bool {
-        self.game_view_enabled = true;
-        if self.dock_layout.contains_tab_key("game") {
-            return false;
-        }
-        let changed = self.attach_in_region(
-            DockPanelTab::new("game", xor_ui::t("editor.game")),
-            workspace::view_regions::ViewRegion::Editor,
-        );
-        if changed {
-            // 首开和重置保留场景作者视图；已有保存树的活动游戏页不受影响。
-            self.dock_layout.activate_tab_by_key("scene");
-            self.dock_layout.layout();
-        }
-        changed
+    /// 当前场景页在编辑画布与运行画布之间切换，绝不增删标签或修改停靠布局。
+    pub fn set_inline_play(&self, enabled: bool) -> bool {
+        self.with_state(|s| {
+            let changed = s.inline_play != enabled;
+            s.inline_play = enabled;
+            changed
+        })
+    }
+    pub(in crate::editor::workbench) fn inline_play(&self) -> bool {
+        self.read_state(|s| s.inline_play)
     }
     /// 配置游戏Canvas；生命周期仍由工作台持有。
     pub fn with_game_canvas_mut<R>(&self, update: impl FnOnce(&mut Canvas) -> R) -> R {
@@ -89,11 +81,13 @@ impl EditorWorkbench {
     ) -> EventPropagation {
         let Some(rect) = (if self.game_exclusive {
             Some(Rect::new(0., 0., self.size.0, self.size.1))
-        } else {
+        } else if self.inline_play() {
             self.dock_layout
                 .get_active_panel_rects()
                 .into_iter()
-                .find_map(|(id, rect)| (id == "game").then(|| Self::dock_content_rect(rect)))
+                .find_map(|(id, rect)| (id == "scene").then(|| Self::dock_content_rect(rect)))
+        } else {
+            None
         }) else {
             return EventPropagation::Continue;
         };

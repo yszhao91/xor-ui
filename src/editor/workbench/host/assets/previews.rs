@@ -44,7 +44,15 @@ impl EditorWorkbench {
             if project_visible && let Some(id) = &state.selected_asset_id {
                 candidates.push(id.clone());
             }
+            if state.project_browser.catalog
+                && let Some((_, rect)) = active.iter().find(|(key, _)| key == "project")
+            {
+                for (asset, _) in Self::project_asset_tiles(Self::dock_content_rect(*rect), state) {
+                    candidates.push(asset.id);
+                }
+            }
             if project_visible
+                && !state.project_browser.catalog
                 && state.project_browser.enabled
                 && let Some(asset) =
                     crate::editor::workbench::project_browser::selected_asset(state)
@@ -52,6 +60,7 @@ impl EditorWorkbench {
                 candidates.push(asset.id.clone());
             }
             if state.project_browser.enabled
+                && !state.project_browser.catalog
                 && let Some((_, rect)) = active.iter().find(|(id, _)| id == "project")
             {
                 let body = crate::editor::workbench::project_browser::rendering::body_rect(
@@ -104,6 +113,9 @@ impl EditorWorkbench {
                             )
                     })
                 })
+                // 先限定可驻留范围，再跳过已有像素。大网格的下一批才不会被首行挡住。
+                .take(32)
+                .filter(|id| !state.asset_previews.contains_key(id))
                 .take(8)
                 .collect()
         })
@@ -131,6 +143,12 @@ impl EditorWorkbench {
                         asset.status,
                         EditorAssetStatus::Failed(_) | EditorAssetStatus::Unsupported
                     )
+                {
+                    continue;
+                }
+                if let (Some(old), Some(new)) = (&asset.thumbnail, &preview)
+                    && std::sync::Arc::ptr_eq(&old.rgba8, &new.rgba8)
+                    && (old.width, old.height) == (new.width, new.height)
                 {
                     continue;
                 }

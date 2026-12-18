@@ -20,6 +20,9 @@ impl EditorWorkbench {
         let Some(rect) = self.project_content_rect() else {
             return EventPropagation::Continue;
         };
+        if self.read_state(|s| s.project_browser.enabled && !s.project_browser.catalog) {
+            return EventPropagation::Continue;
+        }
         let parent_world = self.transform.world_transform;
         self.with_state(|state| {
             panels::configure_project_search(&mut state.project_search, rect);

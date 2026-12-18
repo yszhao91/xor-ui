@@ -41,6 +41,7 @@ pub(in crate::editor::workbench) struct ToolbarModelKey {
     edit_mode_registry_revision: u64,
     host_command_revision: u64,
     ribbon_category: String,
+    camera_drag: Option<&'static str>,
     play_mode: bool,
     runtime_paused: bool,
     runtime_initializing: bool,
@@ -59,6 +60,7 @@ impl ToolbarModelKey {
             edit_mode_registry_revision: state.scene_edit_mode_registry.revision(),
             host_command_revision: state.host_menu_revision,
             ribbon_category: state.ribbon_category.clone(),
+            camera_drag: state.camera_drag,
             play_mode: state.play_mode,
             runtime_paused: state.runtime_paused,
             runtime_initializing: state.runtime_initializing,
@@ -74,6 +76,7 @@ impl ToolbarModelKey {
             && self.host_command_revision == state.host_menu_revision
             && self.ribbon_category == state.ribbon_category
             && self.edit_mode_registry_revision == state.scene_edit_mode_registry.revision()
+            && self.camera_drag == state.camera_drag
             && self.play_mode == state.play_mode
             && self.runtime_paused == state.runtime_paused
             && self.runtime_initializing == state.runtime_initializing

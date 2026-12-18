@@ -178,15 +178,23 @@ impl EditorWorkbench {
         }
 
         self.with_state(|state| {
+            let same_project =
+                !state.asset_root_path.is_empty() && state.asset_root_path == model.root_path;
+            let previous = same_project
+                .then(|| state.selected_asset_id.clone())
+                .flatten();
             state.asset_root_path = model.root_path;
             state.assets = model.assets;
             state.asset_catalog_revision = state.asset_catalog_revision.wrapping_add(1);
             previews::rebuild_index(state);
-            state.asset_scroll_row = 0;
+            if !same_project {
+                state.asset_scroll_row = 0;
+            }
             state.rebuild_asset_catalog_index();
             state.selected_inspector_mut();
             state.selected_asset_id = model
                 .selected_asset_id
+                .or(previous)
                 .filter(|id| state.assets.iter().any(|asset| asset.id == *id));
             state.normalize_asset_selection();
         });

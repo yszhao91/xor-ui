@@ -55,6 +55,18 @@ impl AssetItemView {
             .border_radius(5.0)
             .border_color([accent[0], accent[1], accent[2], 0.34])
             .border_width(if compact { 0.0 } else { 1.0 });
+        // 离屏模型和材质球有不透明留边。延续实际底色，宽卡片两侧不再叠加类型色。
+        let base = if matches!(
+            self.config.item.asset_type,
+            crate::AssetType::Model | crate::AssetType::Material
+        ) && let Some(image) = &self.config.item.preview
+            && let Some([r, g, b, 255]) = image.rgba8.get(..4)
+        {
+            base.background([*r as f32 / 255., *g as f32 / 255., *b as f32 / 255., 1.])
+                .border_width(0.)
+        } else {
+            base
+        };
         let style = if compact {
             base.merge(self.config.preview_style)
                 .merge(self.config.compact_preview_style)

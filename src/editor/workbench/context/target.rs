@@ -18,6 +18,13 @@ impl EditorWorkbench {
                     let path = self.read_state(|s| {
                         if panel_id == "explorer" {
                             s.project_browser.explorer.key_at_point(point)
+                        } else if s.project_browser.catalog {
+                            Self::project_asset_tiles(content, s)
+                                .into_iter()
+                                .find(|(_, r)| r.contains(point))
+                                .and_then(|(asset, _)| {
+                                    project_browser::catalog::relative_path(s, &asset)
+                                })
                         } else {
                             project_browser::grid::tiles(
                                 project_browser::rendering::body_rect(content, true),

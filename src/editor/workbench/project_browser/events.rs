@@ -66,6 +66,13 @@ impl EditorWorkbench {
             if id == "explorer" && self.dispatch_explorer_chrome(ctx, local, rect) {
                 return true;
             }
+            if id == "project" && self.read_state(|s| s.project_browser.catalog) {
+                // 由同一资产面板处理筛选、输入、滚动和拖放。文件操作不能抢占搜索文本。
+                if local.is_primary_pointer_event(PointerPhase::Down) {
+                    self.with_state(|s| s.project_browser.focus = None);
+                }
+                return false;
+            }
             if id == "project" {
                 let (up, refresh) = super::rendering::footer_buttons(rect);
                 if !(local.is_primary_pointer_event(PointerPhase::Down)

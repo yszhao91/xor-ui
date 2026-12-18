@@ -2,6 +2,7 @@
 use super::*;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
+pub(in crate::editor::workbench) mod catalog;
 pub(super) mod chrome;
 mod chrome_events;
 mod chrome_render;
@@ -63,6 +64,8 @@ pub(super) struct ProjectBrowserState {
     /// 成功移除命名输入后，仅在焦点未转移给其他控件时交回文件树。
     pub completed_inline_focus: Option<crate::core::ComponentId>,
     pub enabled: bool,
+    /// 同一资源面板可浏览项目目录，或检索整个资产目录。
+    pub catalog: bool,
     pub name: String,
     pub current: String,
     pub grid_row: usize,
@@ -125,8 +128,10 @@ impl EditorWorkbench {
         self.dock_layout.take_tab_by_key("project");
         self.show_panel_raw("explorer");
         self.arrange_project_sidebar();
+        if self.profile.persistent_toolbar() && self.profile.layout.start_bottom_panel_open {
+            self.show_asset_catalog(false);
+        }
         self.dock_layout.take_tab_by_key("game");
-        self.game_view_enabled = false;
         self.dock_layout
             .set_tab_label("scene", &t("editor.project.overview"));
         // 首开把属性检查放在右栏；已有布局仍由原持久化树恢复，助手保留原标签。
@@ -241,6 +246,7 @@ impl EditorWorkbench {
     /// 资源管理属于Sidebar功能页，也可沿原Dock移至底部Panel。
     pub fn open_resource_browser(&mut self, path: &str) {
         self.with_state(|state| {
+            state.project_browser.catalog = false;
             if state.project_browser.current != path {
                 state.project_browser.selected = None;
                 state.project_browser.last_click = None;

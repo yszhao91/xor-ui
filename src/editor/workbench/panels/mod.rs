@@ -67,15 +67,15 @@ pub(super) fn render_panel(
 ) {
     match panel_id {
         "explorer" => super::project_browser::rendering::render(ctx, rect, state, false),
-        "project" if state.project_browser.enabled => {
+        "project" if state.project_browser.enabled && !state.project_browser.catalog => {
             super::project_browser::rendering::render(ctx, rect, state, true)
         }
         "scene" if state.project_browser.enabled && state.scene_documents.documents.is_empty() => {
             super::project_browser::rendering::overview(ctx, rect, state)
         }
         "hierarchy" => hierarchy::render(ctx, rect, state),
+        "scene" if state.inline_play => game::render(ctx, rect, game_canvas),
         "scene" => scene::render(ctx, rect, state, scene_canvas),
-        "game" => game::render(ctx, rect, game_canvas),
         "inspector" if state.file_inspector.is_some() => {
             super::file_context::render(ctx, rect, state.file_inspector.as_ref().unwrap());
         }

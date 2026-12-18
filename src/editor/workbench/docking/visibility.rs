@@ -11,6 +11,9 @@ impl EditorWorkbench {
         self.show_panel_raw(panel_key)
     }
     pub(in crate::editor::workbench) fn show_panel_raw(&mut self, panel_key: &str) -> bool {
+        if panel_key == "game" {
+            return false;
+        }
         let panel_key = self.canonical_view_key(panel_key);
         if self.sidebar_detached_keys.contains(panel_key) {
             return false;
@@ -58,7 +61,6 @@ impl EditorWorkbench {
             match panel_key {
                 "hierarchy" => t("editor.hierarchy"),
                 "scene" => t("editor.scene"),
-                "game" => t("editor.game"),
                 "project" => t("editor.project"),
                 "console" => t("editor.console"),
                 "terminal" => t("terminal.title"),

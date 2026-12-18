@@ -26,14 +26,14 @@ fn default_layout_keeps_positive_panels_and_inspector_width_at_window_boundaries
 }
 
 #[test]
-fn restored_user_tree_and_active_game_survive_resize_until_explicit_reset() {
+fn restored_user_tree_retires_legacy_game_and_preserves_scene_on_resize() {
     let mut workbench = EditorWorkbench::new(800.0, 600.0);
-    workbench.enable_game_view();
+    workbench.reattach_panel(DockPanelTab::new("game", "游戏"));
     workbench.activate_panel_tab("game");
-    let game_instance = workbench
+    let scene_instance = workbench
         .all_panels()
         .into_iter()
-        .find(|tab| tab.key == "game")
+        .find(|tab| tab.key == "scene")
         .unwrap()
         .instance_id();
     let mut user_tree = workbench.dock_layout_snapshot().unwrap();
@@ -43,7 +43,7 @@ fn restored_user_tree_and_active_game_survive_resize_until_explicit_reset() {
     workbench.restore_dock_layout(user_tree).unwrap();
     let encoded = serde_json::to_value(workbench.dock_layout_snapshot()).unwrap();
     workbench.set_size(1440.0, 900.0);
-    assert!(!workbench.enable_game_view());
+    assert!(!workbench.dock_layout.contains_tab_key("game"));
     assert_eq!(
         encoded,
         serde_json::to_value(workbench.dock_layout_snapshot()).unwrap()
@@ -53,7 +53,7 @@ fn restored_user_tree_and_active_game_survive_resize_until_explicit_reset() {
             .dock_layout
             .get_active_panel_rects()
             .iter()
-            .any(|(key, _)| key == "game")
+            .any(|(key, _)| key == "scene")
     );
     workbench.reset_dock_layout();
     assert!(
@@ -74,10 +74,10 @@ fn restored_user_tree_and_active_game_survive_resize_until_explicit_reset() {
         workbench
             .all_panels()
             .into_iter()
-            .find(|tab| tab.key == "game")
+            .find(|tab| tab.key == "scene")
             .unwrap()
             .instance_id(),
-        game_instance
+        scene_instance
     );
     let ratio = workbench.dock_layout.split_ratio("center").unwrap();
     assert!(ratio <= EditorWorkbenchLayoutProfile::default().scene_ratio && ratio >= 0.60);
@@ -129,9 +129,8 @@ fn product_profile_keeps_project_absent_and_bottom_closed_without_overriding_sce
 }
 
 #[test]
-fn reset_keeps_the_active_file_original_tab_and_input_with_game_enabled() {
+fn reset_keeps_the_active_file_original_tab_and_input_without_game_tab() {
     let mut workbench = EditorWorkbench::new(1440., 900.);
-    workbench.enable_game_view();
     workbench.open_text_document("Docs/保留.md", "原草稿".into());
     workbench.layout();
     let tab = workbench
@@ -170,6 +169,6 @@ fn reset_keeps_the_active_file_original_tab_and_input_with_game_enabled() {
         author,
         "重置不能通过重造Input或写回相同文本恢复文件"
     );
-    assert!(workbench.dock_layout.contains_tab_key("game"));
+    assert!(!workbench.dock_layout.contains_tab_key("game"));
     assert!(!workbench.visible_tab_keys().contains(&"game".into()));
 }

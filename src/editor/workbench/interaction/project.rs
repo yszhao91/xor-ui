@@ -24,7 +24,11 @@ impl EditorWorkbench {
             let Some(asset) = asset else {
                 return EventPropagation::Continue;
             };
+            ctx.request_focus(self.component_id);
             self.with_state(|state| {
+                if state.project_browser.catalog {
+                    project_browser::catalog::press(state, &asset);
+                }
                 state.select_asset(&asset.id);
                 state.begin_asset_drag(asset.id, point);
             });
@@ -53,6 +57,9 @@ impl EditorWorkbench {
                 return EventPropagation::Continue;
             };
             ctx.release_pointer(self.component_id);
+            if drag.active {
+                self.with_state(|s| s.project_browser.last_click = None);
+            }
             if drag.active && self.assign_asset_drop_to_property(&drag.asset_id, point) {
                 ctx.request_redraw();
                 return EventPropagation::Stop;

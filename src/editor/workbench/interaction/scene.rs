@@ -11,6 +11,9 @@ impl EditorWorkbench {
         ctx: &mut EventCtx,
         event: &UiEvent,
     ) -> EventPropagation {
+        if self.inline_play() {
+            return EventPropagation::Continue;
+        }
         let Some(local) = self.event_to_local(event) else {
             return EventPropagation::Continue;
         };
@@ -120,6 +123,9 @@ impl EditorWorkbench {
         ctx: &mut EventCtx,
         event: &UiEvent,
     ) -> EventPropagation {
+        if self.inline_play() {
+            return EventPropagation::Continue;
+        }
         let Some(local_event) = self.event_to_local(event) else {
             return EventPropagation::Continue;
         };

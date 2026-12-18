@@ -27,7 +27,7 @@ impl EditorWorkbench {
                 || tabs
                     .iter()
                     .any(|(id, _)| id.starts_with(document_tabs::PREFIX));
-            if !scene && visible("game") {
+            if scene && s.inline_play {
                 return Surface::Game;
             }
             if !scene
@@ -103,12 +103,20 @@ pub(super) fn items(
     surface: Surface,
 ) -> Vec<ToolbarItem> {
     let all = EditorWorkbench::toolbar_items(rect, state, profile);
-    let (mut runtime, mut tools): (Vec<_>, Vec<_>) = all
+    let (mut runtime, tools): (Vec<_>, Vec<_>) = all
         .into_iter()
         .partition(|i| i.placement == ToolbarItemPlacement::End);
     let mut items = Vec::new();
     let en = crate::current_language() == crate::Language::En;
     let label = |zh, en_text| if en { en_text } else { zh };
+    if state.project_browser.enabled && surface != Surface::Game {
+        items.push(
+            ToolbarItem::button("catalog/toggle", label("资产库", "Assets"), 84.)
+                .icon(SemanticIcon::ResourceLibrary)
+                .tooltip(label("打开或收起资产库", "Toggle asset browser")),
+        );
+        items.push(ToolbarItem::separator());
+    }
     match surface {
         Surface::Document => contributed(&mut items, state),
         Surface::Tools => {
@@ -150,9 +158,7 @@ pub(super) fn items(
             );
         }
         Surface::Game => {
-            tools.retain(|i| matches!(i.key.as_str(), "manual" | "home" | "top" | "front" | "iso"));
-            items.extend(tools);
-            items.push(ToolbarItem::separator());
+            // 运行时只保留诊断与运行操作，编辑相机不接管游戏输入。
             items.push(command(
                 "diagnostics/fps",
                 label("帧率", "FPS"),
@@ -168,12 +174,6 @@ pub(super) fn items(
                 94.,
             ));
             items.push(command(
-                "window/project",
-                label("资源库", "Assets"),
-                SemanticIcon::ResourceLibrary,
-                84.,
-            ));
-            items.push(command(
                 "window/inspector",
                 label("属性", "Inspector"),
                 SemanticIcon::Inspector,
@@ -181,7 +181,16 @@ pub(super) fn items(
             ));
         }
         Surface::Scene => {
-            for action in tools {
+            for mut action in tools {
+                if action.key == "manual" {
+                    super::camera::append(&mut items, state, en);
+                    continue;
+                }
+                if state.camera_drag.is_some()
+                    && matches!(action.key.as_str(), "select" | "move" | "rotate" | "scale")
+                {
+                    action.active = false;
+                }
                 if matches!(action.key.as_str(), "snap_settings" | "home") {
                     items.push(ToolbarItem::separator());
                 }
@@ -201,6 +210,8 @@ pub(super) fn items(
         && !state.runtime_initializing
     {
         runtime.clear();
+    } else {
+        super::play::project(&mut runtime, state, en);
     }
     for item in items.iter_mut().chain(runtime.iter_mut()) {
         if let Some(id) = item.key.strip_prefix("ribbon/command/")
@@ -209,7 +220,10 @@ pub(super) fn items(
             item.disabled |= s.disabled;
             item.active |= s.checked;
         }
-        if item.kind != ToolbarItemKind::Separator && surface != Surface::Document {
+        if item.placement != ToolbarItemPlacement::End
+            && item.kind != ToolbarItemKind::Separator
+            && surface != Surface::Document
+        {
             item.width = item.width.min(
                 if en || item.key == "select" || item.label.chars().count() > 3 {
                     94.
@@ -226,17 +240,44 @@ pub(super) fn items(
             i.width + 2.
         }
     };
-    let width = rect.width - 20.;
-    if items.iter().chain(&runtime).map(cost).sum::<f32>() > width {
-        for i in items
-            .iter_mut()
-            .chain(runtime.iter_mut())
-            .filter(|i| i.icon.is_some())
-        {
+    let width = rect.width
+        - 20.
+        - if state.play_mode && !state.runtime_initializing && rect.width > 850. {
+            166.
+        } else {
+            0.
+        };
+    // 由低频到高频逐项收拢。保留可读手势名与启动目标，避免仅差一个按钮就退成整排图标。
+    let mut excess = items.iter().chain(&runtime).map(cost).sum::<f32>() - width;
+    for priority in 0..=3 {
+        for i in items.iter_mut().rev().chain(runtime.iter_mut()) {
+            if excess <= 0. {
+                break;
+            }
+            let rank = if i.placement == ToolbarItemPlacement::End {
+                3
+            } else if i.key.starts_with("camera/drag/") || i.key == "catalog/toggle" {
+                2
+            } else if matches!(
+                i.key.as_str(),
+                "move" | "rotate" | "scale" | "select" | "save" | "create"
+            ) {
+                1
+            } else {
+                0
+            };
+            if rank != priority
+                || i.icon.is_none()
+                || i.width <= 30.
+                || (rank == 3 && width >= 520.)
+            {
+                continue;
+            }
             if i.tooltip.is_none() {
                 i.tooltip = Some(i.label.clone());
             }
-            i.width = 29.;
+            excess -= i.width - 30.;
+            i.width = 30.;
             i.label.clear();
         }
     }

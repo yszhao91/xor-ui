@@ -45,14 +45,39 @@ fn contextual_toolbar_keeps_runtime_and_document_actions_separate() {
     w.enable_project_browser("Mixed");
     w.synchronize_project_document_shell(true);
     assert!(w.dock_layout.is_panel_visible("project-object-tree"));
-    w.enable_game_view();
-    w.activate_panel_tab("game");
+    w.activate_panel_tab("scene");
+    w.set_inline_play(true);
     w.synchronize_toolbar_model();
     assert_eq!(w.toolbar_surface(), Surface::Game);
-    for key in ["play", "pause", "step", "fullscreen"] {
-        let entry = w.toolbar.items.iter().find(|v| v.key == key).unwrap();
-        assert_eq!(entry.disabled, matches!(key, "pause" | "step"));
+    w.dispatch_action(EditorAction::TogglePlayMode);
+    assert_eq!(w.take_host_commands()[0].key, "runtime/toggle_play");
+    assert!(!w.read_state(|s| s.play_mode));
+    use crate::EditorRuntimeState as R;
+    for (status, expected) in [
+        (R::Editing, &["play", "window_play", "fullscreen"][..]),
+        (R::Initializing, &["play"][..]),
+        (R::Playing, &["play", "pause", "fullscreen"][..]),
+        (R::Paused, &["play", "pause", "step", "fullscreen"][..]),
+    ] {
+        w.set_runtime_state(status);
+        w.synchronize_toolbar_model();
+        for key in ["play", "window_play", "pause", "step", "fullscreen"] {
+            let item = w.toolbar.items.iter().find(|v| v.key == key);
+            assert_eq!(item.is_some(), expected.contains(&key), "{status:?} {key}");
+            if let Some(entry) = item {
+                assert!(!entry.disabled, "{status:?} {key}");
+            }
+        }
+        assert_eq!(
+            w.toolbar
+                .items
+                .iter()
+                .any(|i| i.icon == Some(SemanticIcon::Stop)),
+            matches!(status, R::Playing | R::Paused)
+        );
     }
+    w.set_runtime_state(R::Editing);
+    w.set_inline_play(false);
     w.set_document_tool_contribution(Some((
         "Markdown".into(),
         vec![CommandPaletteItem::new("text/preview", "预览").icon(SemanticIcon::Visible)],

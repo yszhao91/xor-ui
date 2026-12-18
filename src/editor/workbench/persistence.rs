@@ -73,6 +73,8 @@ impl EditorWorkbench {
         self.dock_layout.cancel_active_drag();
         self.dock_layout.show_all_panels();
         self.dock_layout.root = Some(root);
+        // 迁移旧布局。仅移除已退役的预览页，其余文档、分组、尺寸与实例身份原样保留。
+        self.dock_layout.take_tab_by_key("game");
         self.normalize_terminal_views();
         self.dock_layout.set_bounds(self.dock_bounds());
         self.dock_layout.layout();

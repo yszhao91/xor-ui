@@ -102,7 +102,10 @@ pub(super) struct EditorWorkbenchState {
     pub(super) hovered_asset_id: Option<view_interaction::ViewHover<String>>,
     pub(super) hovered_asset_filter: Option<view_interaction::ViewHover<AssetFilter>>,
     pub(super) play_mode: bool,
+    pub(super) camera_drag: Option<&'static str>,
+    pub(super) inline_play: bool,
     pub(super) runtime_paused: bool,
+    pub(super) runtime_clock: (u64, f64, bool),
     pub(super) runtime_initializing: bool,
     pub(super) entity_inspectors: HashMap<String, EditorInspector>,
     /// 无领域文档时的空属性控件，不具有场景对象身份或作者状态。

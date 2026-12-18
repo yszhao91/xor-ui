@@ -34,8 +34,7 @@ fn presets_preserve_tabs_draft_and_detached_panel_identity() {
 #[test]
 fn normal_workspace_keeps_scene_tall_and_ai_is_a_side_panel() {
     let mut workbench = EditorWorkbench::new(1440.0, 900.0);
-    workbench.reattach_panel(DockPanelTab::new("game", "游戏"));
-    workbench.dock_layout.activate_tab_by_key("game");
+    workbench.set_inline_play(true);
     workbench.apply_ui_command(&EditorWorkbenchCommand::new(AI));
     let panels = workbench.dock_layout.get_active_panel_rects();
     let scene = panels.iter().find(|(id, _)| id == "scene").unwrap().1;

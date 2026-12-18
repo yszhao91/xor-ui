@@ -27,6 +27,13 @@ impl FileActionTarget {
                         .into()
                 }
             })
+            .or_else(|| {
+                selected.as_ref().filter(|_| browser.catalog).map(|p| {
+                    p.rsplit_once('/')
+                        .map_or("", |(parent, _)| parent)
+                        .to_owned()
+                })
+            })
             .unwrap_or_else(|| browser.current.clone());
         Self {
             selected,

@@ -16,7 +16,7 @@ impl EditorWorkbench {
             .get_active_tab_rects()
             .into_iter()
             .find(|(key, _)| self.view_region(key) == workspace::view_regions::ViewRegion::Editor)
-            .map(|(key, _)| if key == "game" { "scene".into() } else { key })
+            .map(|(key, _)| key)
             .unwrap_or_else(|| "scene".into());
         let documents = self
             .dock_layout
@@ -68,9 +68,6 @@ impl EditorWorkbench {
             }
             let region = self.default_region_for_new_view(&tab.key);
             self.attach_in_region(tab, region);
-        }
-        if self.game_view_enabled {
-            self.enable_game_view();
         }
         self.dock_layout.activate_tab_by_key(&active_editor);
         self.dock_layout.layout();

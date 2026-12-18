@@ -121,7 +121,8 @@ pub(super) fn render(ctx: &mut UIRenderContext, rect: Rect, state: &mut EditorWo
     }
 
     state.asset_scroll_row = effective_scroll_row(rect, state);
-    for (asset, tile) in project_asset_tiles(rect, state) {
+    let tiles = project_asset_tiles(rect, state);
+    for (asset, tile) in &tiles {
         let selected = state.selected_asset_id.as_deref() == Some(asset.id.as_str());
         let hovered = state
             .hovered_asset_id
@@ -129,7 +130,12 @@ pub(super) fn render(ctx: &mut UIRenderContext, rect: Rect, state: &mut EditorWo
             .and_then(|hover| hover.for_panel("project"))
             .map(String::as_str)
             == Some(asset.id.as_str());
-        let mut asset_view = asset_item_view_for_tile(asset, tile, selected).hovered(hovered);
+        // 同屏同名资源显示最短可区分路径。仅修改绘制副本，拖放与打开仍使用原稳定身份。
+        let mut display = asset.clone();
+        if state.project_browser.catalog {
+            display.name = presentation::distinct_name(asset, &tiles);
+        }
+        let mut asset_view = asset_item_view_for_tile(display, *tile, selected).hovered(hovered);
         asset_view.render(ctx);
     }
 

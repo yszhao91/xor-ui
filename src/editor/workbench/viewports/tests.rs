@@ -7,9 +7,11 @@ fn scene_game_are_distinct_canvas_and_game_focus_bypasses_authoring_shortcuts() 
     workbench
         .with_scene_canvas_mut(|canvas| canvas.config_mut().id = "xor-editor-scene".to_owned());
     workbench.with_game_canvas_mut(|canvas| canvas.config_mut().id = "xor-editor-game".to_owned());
-    assert!(workbench.enable_game_view());
-    assert!(!workbench.enable_game_view());
-    assert!(workbench.activate_panel_tab("game"));
+    let tabs = workbench.visible_tab_keys();
+    assert!(workbench.set_inline_play(true));
+    assert!(!workbench.set_inline_play(true));
+    assert_eq!(tabs, workbench.visible_tab_keys());
+    assert!(!workbench.dock_layout.contains_tab_key("game"));
     let scene_id = workbench.with_scene_canvas_mut(|canvas| canvas.component_id());
     let game_id = workbench.with_game_canvas_mut(|canvas| canvas.component_id());
     assert_ne!(scene_id, game_id);
@@ -23,7 +25,7 @@ fn scene_game_are_distinct_canvas_and_game_focus_bypasses_authoring_shortcuts() 
         .dock_layout
         .get_active_panel_rects()
         .into_iter()
-        .find(|(id, _)| id == "game")
+        .find(|(id, _)| id == "scene")
         .unwrap()
         .1;
     let content = EditorWorkbench::dock_content_rect(rect);
