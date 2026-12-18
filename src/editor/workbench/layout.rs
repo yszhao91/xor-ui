@@ -25,7 +25,11 @@ pub(super) fn dock_bounds_for_size(width: f32, height: f32) -> Rect {
 
 pub(super) fn toolbar_height(profile: &EditorWorkbenchProfile) -> f32 {
     if profile.compact_shell {
-        return 0.0;
+        return if profile.persistent_toolbar() {
+            34.0
+        } else {
+            0.0
+        };
     }
     if profile.grouped_toolbar && profile.show_edit_mode_stack {
         96.0

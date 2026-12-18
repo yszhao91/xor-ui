@@ -12,6 +12,9 @@ impl EditorWorkbench {
         ctx: &mut xor_ui::core::EventCtx,
         event: &UiEvent,
     ) -> EventPropagation {
+        if self.game_exclusive {
+            return self.dispatch_game_canvas_event(ctx, event);
+        }
         if self.dispatch_project_inline(ctx, event) {
             return EventPropagation::Stop;
         }

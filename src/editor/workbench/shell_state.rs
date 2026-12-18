@@ -11,6 +11,7 @@ pub struct EditorWorkbench {
     pub(super) scene_canvas: panels::SharedSceneCanvas,
     pub(super) game_canvas: panels::SharedSceneCanvas,
     pub(super) game_view_enabled: bool,
+    pub(super) game_exclusive: bool,
     pub(super) scene_navigation_active: bool,
     pub(super) menu: Menu,
     pub(super) window_chrome: crate::WindowChrome,

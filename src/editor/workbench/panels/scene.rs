@@ -58,11 +58,7 @@ pub(in crate::editor::workbench) fn viewport_chrome_command_at(
     state: &EditorWorkbenchState,
     point: Point,
 ) -> Option<String> {
-    chrome::command_at(
-        scene_viewport_rect(rect, state),
-        &state.viewport_chrome,
-        point,
-    )
+    chrome::action_at(scene_viewport_rect(rect, state), state, point)
 }
 
 pub(in crate::editor::workbench) fn scene_view_controls(

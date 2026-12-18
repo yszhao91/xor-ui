@@ -42,6 +42,14 @@ impl EditorWorkbench {
                     .iter()
                     .any(|id| self.dock_layout.is_panel_visible(id));
                 for id in groups {
+                    if id == "project-object-tree"
+                        && self.read_state(|s| s.project_browser.hierarchy_parked)
+                    {
+                        if visible {
+                            self.with_state(|s| s.project_browser.hierarchy_parked = false);
+                        }
+                        continue;
+                    }
                     self.dock_layout.set_panel_visible(&id, !visible);
                 }
             }
@@ -91,7 +99,11 @@ impl EditorWorkbench {
     }
     /// 原隐藏组序列化投影，包括被显式隐藏的合法空组。
     pub fn hidden_dock_panels(&self) -> Vec<String> {
-        self.dock_layout.hidden_panel_ids()
+        let mut ids = self.dock_layout.hidden_panel_ids();
+        if self.read_state(|s| s.project_browser.hierarchy_parked) {
+            ids.retain(|id| id != "project-object-tree");
+        }
+        ids
     }
     pub fn maximized_dock_panel(&self) -> Option<String> {
         self.dock_layout.maximized_panel().map(str::to_owned)
@@ -100,6 +112,7 @@ impl EditorWorkbench {
         self.dock_layout.set_maximized_panel(id);
     }
     pub fn restore_hidden_dock_panels(&mut self, ids: &[String]) {
+        self.with_state(|s| s.project_browser.hierarchy_parked = false);
         self.dock_layout.show_all_panels();
         for id in ids {
             self.dock_layout.set_panel_visible(id, false);

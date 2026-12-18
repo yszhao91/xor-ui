@@ -2,6 +2,10 @@
 use super::super::*;
 impl EditorWorkbench {
     pub(super) fn visit_workbench_children(&mut self, visitor: &mut dyn FnMut(&mut dyn Component)) {
+        if self.game_exclusive {
+            self.with_game_canvas_mut(|canvas| visitor(canvas));
+            return;
+        }
         // 注册前按本宿主原树刷新投影，不能用另一窗口上次留下的文件属性状态删焦点。
         self.synchronize_file_inspector();
         self.configure_scm_actions(None);
@@ -19,7 +23,8 @@ impl EditorWorkbench {
             if self.profile.custom_window_chrome {
                 visitor(&mut self.window_chrome);
             }
-            if !self.profile.compact_shell || self.document_toolbar_rect().is_some() {
+            if layout::toolbar_height(&self.profile) > 0.0 || self.document_toolbar_rect().is_some()
+            {
                 visitor(&mut self.toolbar);
             }
             if !self.profile.sidebar_panel_keys.is_empty() {

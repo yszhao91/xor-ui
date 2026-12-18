@@ -287,3 +287,16 @@ impl Default for EditorWorkbenchProfile {
         }
     }
 }
+
+impl EditorWorkbenchProfile {
+    /// 紧凑壳声明标准运行栏时，不依赖活动文档的工具组。领域文档仍用原工具带。
+    pub(crate) fn persistent_toolbar(&self) -> bool {
+        self.compact_shell
+            && self.interaction.runtime_controls
+            && !self.grouped_toolbar
+            && self
+                .toolbar_compact
+                .iter()
+                .any(|button| button.key == "play")
+    }
+}

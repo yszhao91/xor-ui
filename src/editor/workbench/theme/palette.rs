@@ -6,27 +6,27 @@ use xor_ui::Theme;
 pub fn editor_light_theme() -> Theme {
     let mut theme = Theme::light();
     let colors = &mut theme.colors;
-    colors.primary = rgb(0x005FB8);
+    colors.primary = rgb(0x004F9F);
     colors.primary_hover = rgb(0x0258A8);
     colors.primary_active = rgb(0x004C91);
-    colors.primary_bg = rgb(0xE5EBF1);
+    colors.primary_bg = rgb(0xD9E9FC);
     colors.primary_bg_hover = rgb(0xDCE6EF);
     colors.bg_base = rgb(0xFFFFFF);
-    colors.bg_layout = rgb(0xE5E5E5);
+    colors.bg_layout = rgb(0xCFD9E4);
     colors.bg_container = rgb(0xFFFFFF);
     colors.bg_elevated = rgb(0xFFFFFF);
-    colors.component = rgb(0xF8F8F8);
-    colors.component_hover = rgb(0xE8E8E8);
-    colors.component_active = rgb(0xE5EBF1);
-    colors.text_primary = rgb(0x3B3B3B);
-    colors.text_secondary = rgb(0x616161);
+    colors.component = rgb(0xEAF0F6);
+    colors.component_hover = rgb(0xDCE4EF);
+    colors.component_active = rgb(0xD9E9FC);
+    colors.text_primary = rgb(0x1C293A);
+    colors.text_secondary = rgb(0x45586F);
     colors.text_tertiary = rgb(0x767676);
     colors.text_quaternary = rgb(0x8B8B8B);
     colors.text_disabled = rgb(0x999999);
     colors.border = rgb(0xCECECE);
-    colors.border_secondary = rgb(0xE5E5E5);
-    colors.border_secondary_structured = rgb(0xE5E5E5);
-    colors.border_disabled = rgb(0xE5E5E5);
+    colors.border_secondary = rgb(0xCFD9E4);
+    colors.border_secondary_structured = rgb(0xCFD9E4);
+    colors.border_disabled = rgb(0xCFD9E4);
     colors.primary_outline = [
         colors.primary[0],
         colors.primary[1],
@@ -50,27 +50,27 @@ pub fn editor_dark_theme() -> Theme {
     let mut theme = Theme::dark();
     let colors = &mut theme.colors;
     // 当前 primary 同时用于按钮和选中前景；以对比证据选择亮蓝，避免深色背景上不可读。
-    colors.primary = rgb(0x73ABFF);
+    colors.primary = rgb(0x76BAFF);
     colors.primary_hover = rgb(0x97C1FF);
-    colors.primary_active = rgb(0x5390ED);
-    colors.primary_bg = rgb(0x202F48);
+    colors.primary_active = rgb(0x64A6F5);
+    colors.primary_bg = rgb(0x203B5F);
     colors.primary_bg_hover = rgb(0x263C60);
-    colors.bg_base = rgb(0x1F1F1F);
-    colors.bg_layout = rgb(0x2B2B2B);
-    colors.bg_container = rgb(0x1F1F1F);
-    colors.bg_elevated = rgb(0x1F1F1F);
-    colors.component = rgb(0x181818);
-    colors.component_hover = rgb(0x2B2B2B);
-    colors.component_active = rgb(0x264778);
-    colors.text_primary = rgb(0xCCCCCC);
-    colors.text_secondary = rgb(0x9D9D9D);
-    colors.text_tertiary = rgb(0x868686);
+    colors.bg_base = rgb(0x111720);
+    colors.bg_layout = rgb(0x0E1219);
+    colors.bg_container = rgb(0x1C222C);
+    colors.bg_elevated = rgb(0x242C39);
+    colors.component = rgb(0x121720);
+    colors.component_hover = rgb(0x313B4B);
+    colors.component_active = rgb(0x254976);
+    colors.text_primary = rgb(0xE0E7F2);
+    colors.text_secondary = rgb(0xB0BDD0);
+    colors.text_tertiary = rgb(0x94A3B7);
     colors.text_quaternary = rgb(0x767676);
     colors.text_disabled = rgb(0x6E6E6E);
-    colors.border = rgb(0x3C3C3C);
-    colors.border_secondary = rgb(0x2B2B2B);
-    colors.border_secondary_structured = rgb(0x2B2B2B);
-    colors.border_disabled = rgb(0x2B2B2B);
+    colors.border = rgb(0x445168);
+    colors.border_secondary = rgb(0x313B4B);
+    colors.border_secondary_structured = rgb(0x313B4B);
+    colors.border_disabled = rgb(0x313B4B);
     colors.primary_outline = [
         colors.primary[0],
         colors.primary[1],

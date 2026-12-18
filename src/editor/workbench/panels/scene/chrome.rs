@@ -76,12 +76,32 @@ pub(super) fn layout(viewport: Rect, model: &ViewportChromeModel) -> ViewportChr
     }
 }
 
+/// 游戏工作台已为 2D / 3D 预留视口栏，显示模式使用同一行左侧空间。
+/// 宽度不足时采用原浮层，避免覆盖右侧开关。命中与绘制共用相同变换。
+fn arranged(viewport: Rect, state: &EditorWorkbenchState) -> ViewportChromeLayout {
+    let model = &state.viewport_chrome;
+    let mut chrome = layout(viewport, model);
+    if state.profile.persistent_toolbar()
+        && !model.show_axes
+        && super::scene_view_controls_visible(state)
+        && chrome.styles.width + super::SCENE_CONTROLS_WIDTH + 8. <= viewport.width
+    {
+        let dx = viewport.x + 2. - chrome.styles.x;
+        let dy = viewport.y - super::SCENE_CHROME_HEIGHT - chrome.styles.y;
+        for r in std::iter::once(&mut chrome.styles).chain(&mut chrome.style_items) {
+            r.x += dx;
+            r.y += dy;
+        }
+    }
+    chrome
+}
+
 pub(super) fn render(ctx: &mut UIRenderContext, viewport: Rect, state: &EditorWorkbenchState) {
     let model = &state.viewport_chrome;
     if !model.visible || viewport.width < 180.0 || viewport.height < 150.0 {
         return;
     }
-    let mut chrome = layout(viewport, model);
+    let mut chrome = arranged(viewport, state);
     if model.show_axes {
         draw_axis(ctx, chrome.axis, model);
     } else {
@@ -106,6 +126,19 @@ pub(super) fn render(ctx: &mut UIRenderContext, viewport: Rect, state: &EditorWo
     );
 }
 
+pub(super) fn action_at(
+    viewport: Rect,
+    state: &EditorWorkbenchState,
+    point: Point,
+) -> Option<String> {
+    let model = &state.viewport_chrome;
+    if !model.visible || viewport.width < 180.0 || viewport.height < 150.0 {
+        return None;
+    }
+    hit(&arranged(viewport, state), model, point)
+}
+
+#[cfg(test)]
 pub(super) fn command_at(
     viewport: Rect,
     model: &ViewportChromeModel,
@@ -114,7 +147,9 @@ pub(super) fn command_at(
     if !model.visible || viewport.width < 180.0 || viewport.height < 150.0 {
         return None;
     }
-    let chrome = layout(viewport, model);
+    hit(&layout(viewport, model), model, point)
+}
+fn hit(chrome: &ViewportChromeLayout, model: &ViewportChromeModel, point: Point) -> Option<String> {
     if !chrome.styles.contains(point) || model.view_styles.is_empty() {
         return None;
     }

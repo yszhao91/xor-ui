@@ -11,10 +11,9 @@ impl EditorWorkbench {
     ) -> Vec<ToolbarItem> {
         let specs = layout::toolbar_buttons_for_width(rect.width, profile);
         let mut items = Vec::new();
-        for spec in specs
-            .iter()
-            .filter(|spec| spec.command_key.is_some() && spec.tool.is_none())
-        {
+        for spec in specs.iter().filter(|spec| {
+            spec.command_key.is_some() && spec.tool.is_none() && spec.key != "fullscreen"
+        }) {
             let label = if spec.label.starts_with("editor.") {
                 t(spec.label)
             } else {
@@ -38,7 +37,7 @@ impl EditorWorkbench {
         // 运行控件固定占位，编辑/运行/暂停切换时按钮和命中位置不跳动。
         let controls = specs
             .iter()
-            .filter(|spec| matches!(spec.key, "play" | "pause" | "step"))
+            .filter(|spec| matches!(spec.key, "play" | "pause" | "step" | "fullscreen"))
             .map(|spec| Self::runtime_toolbar_item(spec, state, profile))
             .collect::<Vec<_>>();
         if !controls.is_empty() {
@@ -85,7 +84,9 @@ impl EditorWorkbench {
                 items = expanded;
             }
         }
-        Self::append_workspace_toolbar(&mut items, rect.width);
+        if !profile.persistent_toolbar() {
+            Self::append_workspace_toolbar(&mut items, rect.width);
+        }
         items
     }
 
@@ -108,7 +109,12 @@ impl EditorWorkbench {
             "pause" if state.runtime_paused => (SemanticIcon::Play, t("editor.tooltip_resume")),
             _ => (control.icon, tooltip(profile, control.tooltip_key)),
         };
-        ToolbarItem::toggle(control.key, control.label, control.width)
+        let label = if control.label.starts_with("editor.") {
+            t(control.label)
+        } else {
+            control.label.into()
+        };
+        ToolbarItem::toggle(control.key, label, control.width)
             .icon(icon)
             .active(active)
             .tooltip(title)

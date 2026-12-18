@@ -15,7 +15,7 @@ impl EditorWorkbench {
     pub(in crate::editor::workbench) fn draw_toolbar_tooltip(&mut self, ctx: &mut UIRenderContext) {
         if self.profile.compact_shell {
             self.draw_titlebar_tooltip(ctx);
-            if self.document_toolbar_rect().is_none() {
+            if self.presented_toolbar_rect().height <= 0.0 {
                 return;
             }
         }

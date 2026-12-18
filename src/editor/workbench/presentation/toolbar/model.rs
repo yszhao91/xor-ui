@@ -6,8 +6,12 @@ pub(super) fn toolbar_config(height: f32, profile: &EditorWorkbenchProfile) -> T
     ToolbarConfig {
         height,
         padding_x: 8.0,
-        gap: 4.0,
-        button_height: 30.0,
+        gap: if profile.persistent_toolbar() { 2. } else { 4. },
+        button_height: if profile.persistent_toolbar() {
+            26.
+        } else {
+            30.
+        },
         show_surface: false,
         appearance: if profile.grouped_toolbar && profile.show_edit_mode_stack {
             crate::general::ToolbarAppearance::Ribbon
@@ -16,7 +20,7 @@ pub(super) fn toolbar_config(height: f32, profile: &EditorWorkbenchProfile) -> T
         } else {
             crate::general::ToolbarAppearance::Quiet
         },
-        keyboard_navigation: !profile.compact_shell,
+        keyboard_navigation: !profile.compact_shell || profile.persistent_toolbar(),
         show_tooltips: false,
         icon_size: if profile.show_edit_mode_stack {
             18.0
@@ -28,6 +32,7 @@ pub(super) fn toolbar_config(height: f32, profile: &EditorWorkbenchProfile) -> T
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::editor::workbench) struct ToolbarModelKey {
+    context: super::context::Surface,
     width: u32,
     document_tools_revision: u64,
     tool_group_style_revision: u64,
@@ -45,6 +50,7 @@ impl ToolbarModelKey {
     /// 捕获会改变工具栏内容或响应式投影的最小输入集合。
     pub(in crate::editor::workbench) fn capture(rect: Rect, state: &EditorWorkbenchState) -> Self {
         Self {
+            context: super::context::Surface::Scene,
             width: rect.width.to_bits(),
             document_tools_revision: state.document_tools_revision,
             tool_group_style_revision: state.command_shelf.style_revision(),
@@ -90,7 +96,7 @@ impl EditorWorkbench {
         state: &EditorWorkbenchState,
         profile: &EditorWorkbenchProfile,
     ) -> Vec<ToolbarItem> {
-        if profile.compact_shell {
+        if profile.compact_shell && !profile.persistent_toolbar() {
             return super::viewport::items(rect, state, profile);
         }
         let mut items = if profile.grouped_toolbar {
@@ -129,7 +135,7 @@ impl EditorWorkbench {
     ) -> Toolbar {
         let mut toolbar = Toolbar::with_config(
             Self::toolbar_items(rect, state, profile),
-            if profile.compact_shell {
+            if profile.compact_shell && !profile.persistent_toolbar() {
                 super::viewport::config()
             } else {
                 toolbar_config(rect.height, profile)
@@ -152,7 +158,16 @@ impl EditorWorkbench {
 
     pub(in crate::editor::workbench) fn synchronize_toolbar_model(&mut self) {
         let rect = self.presented_toolbar_rect();
-        let rebuild = self.read_state(|state| !self.toolbar_model_key.matches(rect, state));
+        let context = self.toolbar_surface();
+        if self.toolbar_model_key.context != context && self.profile.persistent_toolbar() {
+            use super::context::Surface;
+            self.contextual_hierarchy(matches!(
+                context,
+                Surface::Scene | Surface::Game | Surface::Tools
+            ));
+        }
+        let rebuild = self.toolbar_model_key.context != context
+            || self.read_state(|state| !self.toolbar_model_key.matches(rect, state));
         if rebuild {
             let profile = self.profile;
             let mode_changed = self.read_state(|state| {
@@ -177,13 +192,22 @@ impl EditorWorkbench {
             }
             self.with_state(|state| Self::refresh_tool_shelf(state, &profile));
             let (items, key) = self.read_state(|state| {
-                (
-                    Self::toolbar_items(rect, state, &profile),
-                    ToolbarModelKey::capture(rect, state),
-                )
+                let mut key = ToolbarModelKey::capture(rect, state);
+                key.context = context;
+                let items = if profile.persistent_toolbar() {
+                    super::context::items(rect, state, &profile, context)
+                } else {
+                    Self::toolbar_items(rect, state, &profile)
+                };
+                (items, key)
             });
+            if self.toolbar_model_key.context != context
+                || self.toolbar_model_key.document_tools_revision != key.document_tools_revision
+            {
+                self.toolbar.cancel_pending_activation();
+            }
             self.toolbar.set_items(items);
-            self.toolbar.config = if profile.compact_shell {
+            self.toolbar.config = if profile.compact_shell && !profile.persistent_toolbar() {
                 super::viewport::config()
             } else {
                 toolbar_config(rect.height, &profile)

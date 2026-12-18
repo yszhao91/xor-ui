@@ -4,6 +4,7 @@ use super::super::*;
 
 #[cfg(test)]
 mod availability_tests;
+mod context;
 mod document_groups;
 mod group_styles;
 mod grouped;
@@ -82,7 +83,7 @@ impl EditorWorkbench {
         ctx: &mut UIRenderContext,
         rect: Rect,
     ) {
-        if self.profile.compact_shell {
+        if rect.height <= 0.0 {
             return;
         }
         let colors = theme::editor_colors(&ctx.theme);

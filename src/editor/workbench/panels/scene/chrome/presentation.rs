@@ -55,7 +55,9 @@ pub(super) fn draw_styles(
     if model.view_styles.is_empty() || rect.width <= 0.0 {
         return;
     }
-    draw_chrome_surface(ctx, rect);
+    if model.show_axes || rect.y > layout.axis.y {
+        draw_chrome_surface(ctx, rect);
+    }
     let colors = ctx.theme.colors.clone();
     ctx.push_clip(rect);
     for (index, action) in model.view_styles.iter().enumerate() {

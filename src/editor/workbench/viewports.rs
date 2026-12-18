@@ -5,6 +5,9 @@ impl EditorWorkbench {
     /// 读取当前Dock与模式决定的场景视口客户区矩形，不依赖Canvas的世界缓存。
     /// 与原指针/渲染复用同一内容区和视口规则；不修改最近渲染请求或触发回调。
     pub fn scene_canvas_world_rect(&self) -> Option<crate::Rect> {
+        if self.game_exclusive {
+            return None;
+        }
         let panel = self
             .dock_layout
             .get_active_panel_rects()
@@ -30,6 +33,17 @@ impl EditorWorkbench {
         let (x, y) = self.transform.local_to_world(viewport.x, viewport.y);
         Some(crate::Rect::new(x, y, viewport.width, viewport.height))
     }
+    /// 全屏借用同一个游戏画布，保留停靠树、工作区和作者布局。
+    pub fn set_game_exclusive(&mut self, enabled: bool) -> bool {
+        if self.game_exclusive == enabled
+            || (enabled && (!self.game_view_enabled || self.mode != WorkbenchMode::Main))
+        {
+            return false;
+        }
+        self.game_exclusive = enabled;
+        true
+    }
+
     /// 开启独立游戏面板，场景与游戏Canvas始终是不同组件。
     pub fn enable_game_view(&mut self) -> bool {
         self.game_view_enabled = true;
@@ -73,12 +87,14 @@ impl EditorWorkbench {
         ctx: &mut xor_ui::core::EventCtx,
         event: &UiEvent,
     ) -> EventPropagation {
-        let Some(rect) = self
-            .dock_layout
-            .get_active_panel_rects()
-            .into_iter()
-            .find_map(|(id, rect)| (id == "game").then(|| Self::dock_content_rect(rect)))
-        else {
+        let Some(rect) = (if self.game_exclusive {
+            Some(Rect::new(0., 0., self.size.0, self.size.1))
+        } else {
+            self.dock_layout
+                .get_active_panel_rects()
+                .into_iter()
+                .find_map(|(id, rect)| (id == "game").then(|| Self::dock_content_rect(rect)))
+        }) else {
             return EventPropagation::Continue;
         };
         let local = self.event_to_local(event);

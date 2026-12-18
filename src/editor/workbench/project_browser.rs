@@ -17,6 +17,7 @@ mod file_tooltip;
 pub(super) mod grid;
 mod grid_events;
 mod grid_keyboard;
+mod initial_layout;
 pub(in crate::editor::workbench) mod inline_edit;
 mod keyboard;
 mod naming;
@@ -78,6 +79,7 @@ pub(super) struct ProjectBrowserState {
     pub resources: Tree,
     pub focus: Option<String>,
     pub scene_active: bool,
+    pub(in crate::editor::workbench) hierarchy_parked: bool,
     /// 原生适配器提供Down/Click；连续点按按面板和文件身份判定，避免跨页面误开。
     pub last_click: Option<(String, String, web_time::Instant)>,
 }
@@ -122,13 +124,19 @@ impl EditorWorkbench {
         );
         self.dock_layout.take_tab_by_key("project");
         self.show_panel_raw("explorer");
-        self.dock_layout.take_tab_by_key("hierarchy");
+        self.arrange_project_sidebar();
         self.dock_layout.take_tab_by_key("game");
         self.game_view_enabled = false;
         self.dock_layout
             .set_tab_label("scene", &t("editor.project.overview"));
-        if self.profile.compact_shell && self.dock_layout.contains_tab_key("ai_assistant") {
-            self.dock_layout.activate_tab_by_key("ai_assistant");
+        // 首开把属性检查放在右栏；已有布局仍由原持久化树恢复，助手保留原标签。
+        let initial = if self.profile.persistent_toolbar() {
+            "inspector"
+        } else {
+            "ai_assistant"
+        };
+        if self.profile.compact_shell && self.dock_layout.contains_tab_key(initial) {
+            self.dock_layout.activate_tab_by_key(initial);
         }
         self.dock_layout.layout();
     }

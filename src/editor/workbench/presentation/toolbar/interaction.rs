@@ -95,7 +95,7 @@ impl EditorWorkbench {
         if self.dispatch_sidebar_event(ctx, event) == EventPropagation::Stop {
             return EventPropagation::Stop;
         }
-        if self.profile.compact_shell && self.document_toolbar_rect().is_none() {
+        if self.presented_toolbar_rect().height <= 0.0 {
             // 隐藏后的旧Up/Click只结束原手势；下一真实Down清除原尾屏障。
             let owned = self.toolbar.owns_pointer_release(event);
             if owned || event.is_primary_pointer_event(xor_ui::core::PointerPhase::Down) {

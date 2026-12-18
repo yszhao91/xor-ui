@@ -7,6 +7,7 @@ pub(in crate::editor::workbench) const HEIGHT: f32 = 46.0;
 
 pub(in crate::editor::workbench) fn document_toolbar_visible(state: &EditorWorkbenchState) -> bool {
     state.profile.compact_shell
+        && !state.profile.persistent_toolbar()
         && state.document_tools.is_none()
         && state
             .scene_edit_mode_registry

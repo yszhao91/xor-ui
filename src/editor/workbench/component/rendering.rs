@@ -2,6 +2,14 @@
 use super::*;
 impl EditorWorkbench {
     pub(super) fn render_workbench_content(&mut self, ctx: &mut UIRenderContext) {
+        if self.game_exclusive {
+            let rect = Rect::new(0., 0., self.size.0, self.size.1);
+            self.with_game_canvas_mut(|canvas| {
+                panels::configure_scene_canvas(canvas, rect);
+                Component::render(canvas, ctx);
+            });
+            return;
+        }
         let mut timing = timing::begin("render");
         self.synchronize_document_tabs();
         self.reconcile_resource_documents();

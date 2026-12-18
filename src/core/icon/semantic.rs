@@ -75,6 +75,7 @@ semantic_icons! {
     Move3D => ("move-3d", "move-3-d.svg"),
     Rotate3D => ("rotate-3d", "rotate-3-d.svg"),
     Scale => ("scale", "scaling.svg"),
+    Fullscreen => ("fullscreen", "fullscreen.svg"),
     Frame => ("frame", "frame.svg"),
     Play => ("play", "play.svg"),
     Pause => ("pause", "pause.svg"),
