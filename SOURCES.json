@@ -1,7 +1,7 @@
 {
   "source_state": "committed",
-  "source_commit": "32ac6dd489aa20a26389ed2f53f6ac15061c50bb",
-  "base_commit": "32ac6dd489aa20a26389ed2f53f6ac15061c50bb",
+  "source_commit": "eb7390abeb2551827ad9243974868c8dbaa78aa6",
+  "base_commit": "eb7390abeb2551827ad9243974868c8dbaa78aa6",
   "recipe": {
     "inputs": [
       {
@@ -22262,8 +22262,8 @@
     {
       "source": "crates/xor-ui/src/editor/workbench/persistence/validation.rs",
       "path": "src/editor/workbench/persistence/validation.rs",
-      "source_sha256": "6cde69e546763bf672789da043bf3dfe20cc1648b2b242c5c6c7926e92ae4912",
-      "sha256": "6cde69e546763bf672789da043bf3dfe20cc1648b2b242c5c6c7926e92ae4912",
+      "source_sha256": "ea13303a3af02acfe0c1fcc4d340f04df83345da03666718b4dadef71c780b9b",
+      "sha256": "ea13303a3af02acfe0c1fcc4d340f04df83345da03666718b4dadef71c780b9b",
       "transformed": false
     },
     {
@@ -22584,8 +22584,8 @@
     {
       "source": "crates/xor-ui/src/editor/workbench/presentation/toolbar/context/tests.rs",
       "path": "src/editor/workbench/presentation/toolbar/context/tests.rs",
-      "source_sha256": "b868662e321766bbb766b586474c42ab1c2736939a8ea99c5e213a341cee73a5",
-      "sha256": "b868662e321766bbb766b586474c42ab1c2736939a8ea99c5e213a341cee73a5",
+      "source_sha256": "ab83d75d7bf487ca1c37b4e0cd28063d0708e92ad9ebaad0f13712aac3a49380",
+      "sha256": "ab83d75d7bf487ca1c37b4e0cd28063d0708e92ad9ebaad0f13712aac3a49380",
       "transformed": false
     },
     {
@@ -23067,8 +23067,8 @@
     {
       "source": "crates/xor-ui/src/editor/workbench/project_browser.rs",
       "path": "src/editor/workbench/project_browser.rs",
-      "source_sha256": "7b049c409e1a3f16fa3d1ac15eb2a6a22d7578ff572f4298aae1cc36da9e3be7",
-      "sha256": "7b049c409e1a3f16fa3d1ac15eb2a6a22d7578ff572f4298aae1cc36da9e3be7",
+      "source_sha256": "6f82a29238d25423d84d1b54c0142ea3f60db64328748634dd2640c7983058a6",
+      "sha256": "6f82a29238d25423d84d1b54c0142ea3f60db64328748634dd2640c7983058a6",
       "transformed": false
     },
     {

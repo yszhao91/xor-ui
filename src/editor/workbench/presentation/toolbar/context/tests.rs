@@ -43,6 +43,15 @@ fn contextual_toolbar_keeps_runtime_and_document_actions_separate() {
     };
     let mut w = EditorWorkbench::new_with_profile(1440., 840., profile);
     w.enable_project_browser("Mixed");
+    let initial = w.dock_layout_snapshot().unwrap();
+    EditorWorkbench::validate_dock_layouts([&initial]).unwrap();
+    w.enable_project_browser("Adopted");
+    let adopted = w.dock_layout_snapshot().unwrap();
+    assert_eq!(
+        serde_json::to_value(&initial).unwrap(),
+        serde_json::to_value(&adopted).unwrap()
+    );
+    w.restore_dock_layout(adopted).unwrap();
     w.synchronize_project_document_shell(true);
     assert!(w.dock_layout.is_panel_visible("project-object-tree"));
     w.activate_panel_tab("scene");

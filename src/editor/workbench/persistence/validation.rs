@@ -28,8 +28,32 @@ fn validate_sidebar_slots(node: &DockNode, roles: &mut HashSet<String>) -> Resul
                 return Err(format!("同一工作台Sidebar不能有并排容器：{role}"));
             }
         }
-        DockNode::Split { first, second, .. } => {
+        DockNode::Split {
+            first,
+            second,
+            direction,
+            id,
+            ..
+        } => {
             validate_sidebar_slots(first, roles)?;
+            // 项目壳的上下两格共同占用一个主侧栏。不能依赖当前标签名，标签可移动。
+            // 节点和标签唯一性已由 validate_node 对整棵树逐一检查。
+            if id == "project-sidebar"
+                && *direction == crate::core::SplitDirection::Vertical
+                && let (
+                    DockNode::Panel { container: top, .. },
+                    DockNode::Panel {
+                        id: bottom_id,
+                        container: bottom,
+                        ..
+                    },
+                ) = (first.as_ref(), second.as_ref())
+                && bottom_id == "project-object-tree"
+                && top.role.as_deref() == Some("xor.workbench.primary-sidebar")
+                && top.role == bottom.role
+            {
+                return Ok(());
+            }
             validate_sidebar_slots(second, roles)?;
         }
     }

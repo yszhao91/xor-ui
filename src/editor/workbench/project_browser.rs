@@ -99,10 +99,14 @@ impl ProjectBrowserState {
 impl EditorWorkbench {
     /// 项目浏览默认进入Explorer；原场景和资源面板会话仍由原宿主持有。
     pub fn enable_project_browser(&mut self, name: &str) {
-        self.with_state(|state| {
-            state.project_browser.enabled = true;
+        let initialized = self.with_state(|state| {
             state.project_browser.name = name.to_owned();
+            std::mem::replace(&mut state.project_browser.enabled, true)
         });
+        // 启动占位工作台随后由真实工程接管。只更新名称，不能再次拆分用户的停靠树。
+        if initialized {
+            return;
+        }
         self.register_tool_panel_deferred(
             EditorPanelDescriptor {
                 id: "explorer".into(),
