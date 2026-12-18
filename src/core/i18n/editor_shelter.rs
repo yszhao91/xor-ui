@@ -6,8 +6,8 @@ pub(super) fn messages(language: Language) -> impl Iterator<Item = (&'static str
         ("shelter.portal_title", "天气声门户", "Weather sound portal"),
         (
             "shelter.description",
-            "在局部区域调整听感与降水遮挡",
-            "Adjust listener exposure and precipitation inside a volume",
+            "在局部区域独立调整听感、降水遮挡与天空间接光",
+            "Adjust weather audio, precipitation and indirect skylight independently",
         ),
         (
             "shelter.portal_description",
@@ -42,6 +42,7 @@ pub(super) fn messages(language: Language) -> impl Iterator<Item = (&'static str
             "Affect weather audio",
         ),
         ("shelter.blocks_weather", "阻挡降水", "Block precipitation"),
+        ("shelter.sky_visibility", "天空可见度", "Sky visibility"),
         ("shelter.range_m", "声音影响距离（米）", "Audible range (m)"),
         (
             "shelter.falloff_exponent",
