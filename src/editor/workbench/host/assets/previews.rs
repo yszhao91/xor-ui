@@ -133,7 +133,9 @@ impl EditorWorkbench {
                     asset.id == id
                         && matches!(
                             asset.kind,
-                            EditorAssetKind::Model | EditorAssetKind::Material
+                            EditorAssetKind::Model
+                                | EditorAssetKind::Material
+                                | EditorAssetKind::Texture
                         )
                 }) else {
                     continue;
