@@ -150,6 +150,11 @@ impl<'a> FrameTransaction<'a> {
         // 外部原错误优先；Drop 回收整个候选，不发布参与者或半帧 UI。
         external.map_err(WgpuExternalFrameError::External)?;
         self.ensure_available()?;
+        // 可选墙钟诊断。仅观测原提交链，不插入 GPU 等待或改变交换链深度。
+        static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let started = TRACE
+            .get_or_init(|| std::env::var_os("XOR_GPU_FRAME_TIMING").is_some())
+            .then(web_time::Instant::now);
         self.draw_ui(UiShapePhase::AfterCanvas(self.shape_break), true);
         self.ensure_available()?;
         // 异步路径到这里才获取 Surface；从获取到唯一提交/呈现之间绝不 await。
@@ -162,9 +167,12 @@ impl<'a> FrameTransaction<'a> {
             )
             .map_err(WgpuExternalFrameError::Surface)?;
         let encoder = self.encoder.take().expect("完成前共同帧只消费一次");
+        let prepared = started.map(|_| web_time::Instant::now());
+        let commands = encoder.finish();
+        let encoded = started.map(|_| web_time::Instant::now());
         self.backend
             .gpu_context
-            .submit_frame(encoder.finish())
+            .submit_frame(commands)
             .map_err(|error| {
                 WgpuExternalFrameError::Surface(match error {
                     xor_gpu::GpuFrameSubmitError::DeviceLost(info) => {
@@ -174,7 +182,18 @@ impl<'a> FrameTransaction<'a> {
                 })
             })?;
         // 唯一提交已成功，移交 output 后 Drop 不再走失败清屏。
-        Ok(self.output.take().expect("成功事务持有输出").finish())
+        let submitted = started.map(|_| web_time::Instant::now());
+        let status = self.output.take().expect("成功事务持有输出").finish();
+        if let (Some(a), Some(b), Some(c), Some(d)) = (started, prepared, encoded, submitted) {
+            eprintln!(
+                "[FrameTail] prepare_us={} finish_us={} submit_us={} present_us={}",
+                (b - a).as_micros(),
+                (c - b).as_micros(),
+                (d - c).as_micros(),
+                d.elapsed().as_micros()
+            );
+        }
+        Ok(status)
     }
 
     fn ensure_available<E>(&self) -> Result<(), WgpuExternalFrameError<E>> {
