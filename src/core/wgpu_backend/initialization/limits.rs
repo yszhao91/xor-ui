@@ -35,7 +35,14 @@ pub(in crate::core::wgpu_backend) fn requested_device_limits(
     requested.max_samplers_per_shader_stage = adapter_limits.max_samplers_per_shader_stage.min(18);
     requested.max_uniform_buffers_per_shader_stage =
         adapter_limits.max_uniform_buffers_per_shader_stage.min(12);
-    requested.max_bind_groups = adapter_limits.max_bind_groups.min(4);
+    requested.max_bind_groups =
+        adapter_limits
+            .max_bind_groups
+            .min(if requested.max_color_attachments == 7 {
+                5
+            } else {
+                4
+            });
     requested.max_dynamic_uniform_buffers_per_pipeline_layout = adapter_limits
         .max_dynamic_uniform_buffers_per_pipeline_layout
         .min(5);

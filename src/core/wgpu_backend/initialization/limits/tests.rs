@@ -173,3 +173,17 @@ fn full_float_surface_requests_seven_targets_only_when_all_caps_fit() {
         );
     }
 }
+
+#[test]
+fn fifth_group_requires_full_targets_and_adapter_capacity() {
+    for (groups, bytes, expected) in [(5, 72, 5), (8, 72, 5), (4, 72, 4), (5, 71, 4)] {
+        let caps = wgpu::Limits {
+            max_bind_groups: groups,
+            max_color_attachments: 7,
+            max_color_attachment_bytes_per_sample: bytes,
+            max_sampled_textures_per_shader_stage: 32,
+            ..Default::default()
+        };
+        assert_eq!(requested_device_limits(caps).max_bind_groups, expected);
+    }
+}
