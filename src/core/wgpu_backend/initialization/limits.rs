@@ -19,6 +19,14 @@ pub(in crate::core::wgpu_backend) fn requested_device_limits(
         .min(adapter_limits.max_bindings_per_bind_group);
     // TAA预测深度需要第五实际解析slot；数量资格不会预分配Texture或改变预算。
     requested.max_color_attachments = adapter_limits.max_color_attachments.min(5);
+    // 单采样表面与不透明照明间传递三组完整浮点值，能力不足时保持原路径。
+    if adapter_limits.max_color_attachments >= 7
+        && adapter_limits.max_color_attachment_bytes_per_sample >= 72
+        && adapter_limits.max_sampled_textures_per_shader_stage >= 32
+    {
+        requested.max_color_attachments = 7;
+        requested.max_color_attachment_bytes_per_sample = 72;
+    }
     // 双normal统计+清漆+两高光槽+HDR/阴影及光学两槽/背景颜色深度与Sheen/AO/局部影加两局部反射Probe加静态光照共有32张实际FS纹理。
     // 只协商当前生产族的数量；不预分配、不改变任何资源字节预算。
     requested.max_sampled_textures_per_shader_stage =
