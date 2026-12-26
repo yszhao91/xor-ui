@@ -154,6 +154,8 @@ fn e78_glass_complete_device_caps_preserve_adapter_bounds_and_byte_budgets() {
 fn full_float_surface_requests_seven_targets_only_when_all_caps_fit() {
     for (targets, bytes, textures, expected) in [
         (8, 128, 32, true),
+        (8, 87, 32, true),
+        (8, 88, 32, true),
         (7, 72, 32, true),
         (6, 72, 32, false),
         (7, 71, 32, false),
@@ -166,10 +168,26 @@ fn full_float_surface_requests_seven_targets_only_when_all_caps_fit() {
             ..Default::default()
         };
         let actual = requested_device_limits(caps);
-        assert_eq!(actual.max_color_attachments, if expected { 7 } else { 5 });
+        let full = expected && targets == 8 && bytes >= 88;
+        assert_eq!(
+            actual.max_color_attachments,
+            if full {
+                8
+            } else if expected {
+                7
+            } else {
+                5
+            }
+        );
         assert_eq!(
             actual.max_color_attachment_bytes_per_sample,
-            if expected { 72 } else { 32 }
+            if full {
+                88
+            } else if expected {
+                72
+            } else {
+                32
+            }
         );
     }
 }

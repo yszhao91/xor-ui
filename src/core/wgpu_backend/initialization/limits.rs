@@ -26,6 +26,13 @@ pub(in crate::core::wgpu_backend) fn requested_device_limits(
     {
         requested.max_color_attachments = 7;
         requested.max_color_attachment_bytes_per_sample = 72;
+        // 额外两张全精度材质附件只声明设备能力，不预分配。
+        if adapter_limits.max_color_attachments >= 8
+            && adapter_limits.max_color_attachment_bytes_per_sample >= 88
+        {
+            requested.max_color_attachments = 8;
+            requested.max_color_attachment_bytes_per_sample = 88;
+        }
     }
     // 双normal统计+清漆+两高光槽+HDR/阴影及光学两槽/背景颜色深度与Sheen/AO/局部影加两局部反射Probe加静态光照共有32张实际FS纹理。
     // 只协商当前生产族的数量；不预分配、不改变任何资源字节预算。
@@ -38,7 +45,7 @@ pub(in crate::core::wgpu_backend) fn requested_device_limits(
     requested.max_bind_groups =
         adapter_limits
             .max_bind_groups
-            .min(if requested.max_color_attachments == 7 {
+            .min(if requested.max_color_attachments >= 7 {
                 5
             } else {
                 4
