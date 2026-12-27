@@ -145,6 +145,9 @@ impl Component for EditorWorkbench {
         event: &UiEvent,
         propagation: EventPropagation,
     ) -> EventPropagation {
+        if self.consume_prompt_result(ctx) || self.consume_picker_result(ctx) {
+            return EventPropagation::Stop;
+        }
         if !self.host_published {
             return propagation;
         }

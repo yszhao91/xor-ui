@@ -10,6 +10,8 @@ use xor_ui::data_entry::{Input, InputConfig};
 use xor_ui::general::{StyledSurface, StyledText};
 use xor_ui::{StyleProps, impl_component_layout_props};
 
+mod painting;
+
 const DIALOG_WIDTH: f32 = 460.0;
 const DIALOG_HEIGHT: f32 = 172.0;
 
@@ -35,14 +37,18 @@ pub(super) struct WorkbenchTextPrompt {
 
 impl WorkbenchTextPrompt {
     pub(super) fn new() -> Self {
+        let input = Input::new(InputConfig::new());
+        let window = OverlayWindowController::new();
+        let mut overlay = OverlayController::new().modal(vec![input.id()]);
+        overlay.set_owner(window.capture_id());
         Self {
             transform: ComponentTransform::default(),
             layout_props: LayoutProps::default(),
             size: (1.0, 1.0),
             open: false,
-            overlay: OverlayController::new().modal(Vec::new()),
-            window: OverlayWindowController::new(),
-            input: Input::new(InputConfig::new()),
+            overlay,
+            window,
+            input,
             title: String::new(),
             command_key: String::new(),
             subject_id: String::new(),
@@ -126,9 +132,23 @@ impl WorkbenchTextPrompt {
     }
 
     fn close(&mut self, ctx: &mut EventCtx) -> EventPropagation {
-        self.window.cancel_drag(ctx);
+        self.release(ctx);
         self.overlay.close(ctx, &mut self.open);
         EventPropagation::Stop
+    }
+
+    fn release(&mut self, ctx: &mut EventCtx) {
+        self.window.cancel_drag(ctx);
+        ctx.release_pointer(
+            ctx.captured_pointer()
+                .filter(|id| *id == self.input.id())
+                .unwrap_or(self.window.capture_id()),
+        );
+    }
+
+    /// 隐藏后仍须接收最后一次失焦，不能把旧输入法预编辑带入下一次打开。
+    pub(super) fn input_lifecycle(&mut self, ctx: &mut EventCtx, event: &UiEvent) -> bool {
+        Component::handle_event(&mut self.input, ctx, event) == EventPropagation::Stop
     }
 
     fn confirm(&mut self, ctx: &mut EventCtx) -> EventPropagation {
@@ -169,9 +189,11 @@ impl Component for WorkbenchTextPrompt {
     }
 
     fn reconcile_runtime_state(&mut self, ctx: &mut EventCtx) {
-        let bounds = self.dialog_rect();
+        let bounds = self.transform.local_rect_to_world(self.dialog_rect());
         if self.overlay.reconcile(ctx, &mut self.open, bounds, false) == OverlayTransition::Closed {
-            self.window.cancel_drag(ctx);
+            self.release(ctx);
+        } else if self.open && ctx.captured_pointer().is_none() {
+            ctx.capture_pointer(self.window.capture_id());
         }
     }
 
@@ -184,41 +206,7 @@ impl Component for WorkbenchTextPrompt {
     }
 
     fn render_content(&mut self, ctx: &mut UIRenderContext) {
-        if !self.open {
-            return;
-        }
-        ctx.with_render_layer(RenderLayer::MODAL, |ctx| {
-            let dialog = self.dialog_rect();
-            ctx.fill_rounded_rect(
-                Rect::new(0.0, 0.0, self.size.0, self.size.1),
-                self.size.0,
-                self.size.1,
-                0.0,
-                [0.02, 0.03, 0.05, 0.42],
-            );
-            let mut surface = StyledSurface::from_rect(dialog).style(
-                StyleProps::new()
-                    .size(dialog.width, dialog.height)
-                    .background(ctx.theme.colors.bg_elevated)
-                    .border_color(ctx.theme.colors.border_primary)
-                    .border_width(1.0),
-            );
-            Component::render(&mut surface, ctx);
-            let mut title = StyledText::new(self.title.clone())
-                .position(dialog.x + 20.0, dialog.y + 28.0)
-                .align(TextAlign::Left)
-                .baseline(TextBaseline::Middle)
-                .style(
-                    StyleProps::new()
-                        .font_size(15.0)
-                        .color(ctx.theme.colors.text_primary),
-                );
-            Component::render(&mut title, ctx);
-            Component::render(&mut self.input, ctx);
-            let (cancel, ok) = self.action_rects();
-            draw_button(ctx, cancel, &t("common.cancel"), false);
-            draw_button(ctx, ok, &t("common.ok"), true);
-        });
+        self.paint(ctx);
     }
 
     fn handle_event(&mut self, ctx: &mut EventCtx, event: &UiEvent) -> EventPropagation {
@@ -234,6 +222,9 @@ impl Component for WorkbenchTextPrompt {
         }
         if event.is_key_down(KeyCode::Enter) {
             return self.confirm(ctx);
+        }
+        if event.is_primary_pointer_event(crate::PointerPhase::Down) {
+            ctx.request_focus(self.input.id());
         }
         let point = self.transform.event_point_to_local(event);
         let title_bar = self.title_bar_rect();
@@ -266,31 +257,12 @@ impl Component for WorkbenchTextPrompt {
     }
 
     fn visit_children_mut(&mut self, visitor: &mut dyn FnMut(&mut dyn Component)) {
-        visitor(&mut self.input);
+        if self.open {
+            visitor(&mut self.input);
+        }
     }
 
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
     }
-}
-
-fn draw_button(ctx: &mut UIRenderContext, rect: Rect, label: &str, primary: bool) {
-    let background = if primary {
-        ctx.theme.colors.primary
-    } else {
-        ctx.theme.colors.bg_container
-    };
-    ctx.fill_rounded_rect(rect, rect.width, rect.height, 5.0, background);
-    ctx.draw_text(
-        label,
-        Point::new(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5),
-        TextAlign::Center,
-        TextBaseline::Middle,
-        if primary {
-            ctx.theme.colors.text_on_primary
-        } else {
-            ctx.theme.colors.text_primary
-        },
-        13.0,
-    );
 }

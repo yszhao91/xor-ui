@@ -50,6 +50,12 @@ pub struct Button {
     #[serde(skip)]
     pub(super) cached_content_width: Option<f32>,
 
+    /// 加载动画只随 UiRuntime::tick 的单调时间推进。相位为 [0,1) 圈。
+    #[serde(skip)]
+    pub(super) loading_start: Option<web_time::Instant>,
+    #[serde(skip)]
+    pub(super) loading_phase: f32,
+
     // 兼容层（已废弃，保留用于向后兼容）
     pub state: ButtonState,
     pub hovered: bool,
@@ -69,8 +75,10 @@ impl Clone for Button {
             cached_text_width: self.cached_text_width,
             cached_icon_width: self.cached_icon_width,
             cached_content_width: self.cached_content_width,
-            state: self.state,
-            hovered: self.hovered,
+            loading_start: None,
+            loading_phase: 0.,
+            state: ButtonState::Default,
+            hovered: false,
             focused: false,
             clicked: false,
         }

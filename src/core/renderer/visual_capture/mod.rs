@@ -14,6 +14,7 @@ mod atlas;
 
 mod rounded_rect;
 mod scissor;
+mod tabs;
 
 mod cached_icons;
 mod dock_header_actions;

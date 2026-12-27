@@ -45,6 +45,7 @@ impl OverlaySpec {
 
     pub fn modal(mut self, focus_trap: Vec<ComponentId>) -> Self {
         self.modal = true;
+        self.close_on_tab = false;
         self.z_index = RenderLayer::MODAL.z_index();
         self.blocks_input_below = true;
         self.close_on_window_blur = false;
@@ -120,6 +121,9 @@ impl OverlayController {
         spec.blocks_input_below = self.blocks_input_below;
         if self.modal {
             spec = spec.modal(self.focus_trap.clone());
+            // 保留调用者在 modal() 之后明确设置的策略。
+            spec.close_on_tab = self.close_on_tab;
+            spec.close_on_window_blur = self.close_on_window_blur;
         }
         spec
     }
@@ -158,6 +162,7 @@ impl OverlayController {
 
     pub fn modal(mut self, focus_trap: Vec<ComponentId>) -> Self {
         self.modal = true;
+        self.close_on_tab = false;
         self.close_on_window_blur = false;
         self.focus_trap = focus_trap;
         self

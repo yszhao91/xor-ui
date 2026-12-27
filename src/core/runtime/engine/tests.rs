@@ -5,6 +5,9 @@ use crate::core::{
 };
 use uuid::Uuid;
 
+#[path = "tests/modal_policy.rs"]
+mod modal_policy;
+
 struct RuntimeProbe {
     transform: ComponentTransform,
     layout: LayoutProps,

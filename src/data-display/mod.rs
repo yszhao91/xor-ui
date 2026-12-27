@@ -11,6 +11,7 @@ pub mod card;
 pub mod carousel;
 #[cfg(feature = "experimental-api")]
 pub mod collapse;
+mod collection_navigation;
 pub(crate) mod collection_scroll;
 #[cfg(feature = "experimental-api")]
 pub mod comment;

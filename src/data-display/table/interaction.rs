@@ -79,35 +79,27 @@ impl Table {
         };
     }
 
-    pub(super) fn move_hover(&mut self, delta: isize) -> EventPropagation {
-        if self.rows.is_empty() {
-            return EventPropagation::Continue;
-        }
-        let visible: Vec<usize> = self.visible_range().collect();
-        if visible.is_empty() {
-            return EventPropagation::Continue;
-        }
-
+    pub(super) fn move_hover(&mut self, key: KeyCode) -> EventPropagation {
+        use super::super::collection_navigation as navigation;
+        let range = self.visible_range();
         let current = self
             .hovered_row_key
             .as_ref()
-            .and_then(|key| self.rows.iter().position(|row| &row.key == key))
-            .and_then(|row_index| visible.iter().position(|index| *index == row_index));
-
-        let next_position = match current {
-            Some(current) => {
-                let raw = current as isize + delta;
-                raw.clamp(0, visible.len() as isize - 1) as usize
-            }
-            None => 0,
+            .and_then(|key| range.clone().find(|i| self.rows[*i].key == *key));
+        let Some(next) =
+            navigation::destination(key, range.clone(), current, |i| !self.rows[i].disabled)
+        else {
+            return EventPropagation::Continue;
         };
-
-        if let Some(row) = self.rows.get(visible[next_position]) {
-            self.hovered_row_key = Some(row.key.clone());
-            EventPropagation::Stop
-        } else {
-            EventPropagation::Continue
-        }
+        self.hovered_row_key = Some(self.rows[next].key.clone());
+        let top = self.rows_height(range.start..next);
+        self.scroll_offset = navigation::reveal(
+            self.scroll_offset,
+            top,
+            self.row_height(),
+            self.body_height(),
+        );
+        EventPropagation::Stop
     }
 
     pub(super) fn handle_pagination_click(&mut self, point: Point) -> bool {
@@ -121,11 +113,13 @@ impl Table {
         if prev_rect.contains(point) {
             pagination.current = pagination.current.saturating_sub(1).max(1);
             self.hovered_row_key = None;
+            self.scroll_offset = 0.;
             return true;
         }
         if next_rect.contains(point) {
-            pagination.current = (pagination.current + 1).min(page_count);
+            pagination.current = pagination.current.saturating_add(1).min(page_count);
             self.hovered_row_key = None;
+            self.scroll_offset = 0.;
             return true;
         }
         false

@@ -17,12 +17,7 @@ impl Button {
     ) {
         use std::f32::consts::PI;
 
-        // 使用时间创建旋转动画
-        let time = web_time::SystemTime::now()
-            .duration_since(web_time::UNIX_EPOCH)
-            .unwrap()
-            .as_millis() as f32;
-        let rotation = (time / 1000.0) * 2.0 * PI; // 每秒旋转一圈
+        let rotation = self.loading_phase * 2.0 * PI;
 
         let radius = size / 2.0;
         let stroke_width = 2.0;

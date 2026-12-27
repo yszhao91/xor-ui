@@ -22,16 +22,16 @@ pub(super) fn reconcile_component(
     component: &mut dyn Component,
     ctx: &mut EventCtx,
     focusables: &mut Vec<(ComponentId, Option<usize>)>,
-    pointer_targets: &mut Vec<ComponentId>,
+    pending_capture: &mut Option<ComponentId>,
 ) {
     if let Some(FocusRegistration { id, tab_index }) = component.focus_registration() {
         focusables.push((id, tab_index));
     }
-    if let Some(id) = component.pointer_capture_registration() {
-        pointer_targets.push(id);
+    if pending_capture.is_some() && component.pointer_capture_registration() == *pending_capture {
+        *pending_capture = None;
     }
     component.visit_children_mut(&mut |child| {
-        reconcile_component(child, ctx, focusables, pointer_targets)
+        reconcile_component(child, ctx, focusables, pending_capture)
     });
     // 子组件先同步覆盖层，再让父组件观察关闭结果并同步业务模型。
     component.reconcile_runtime_state(ctx);

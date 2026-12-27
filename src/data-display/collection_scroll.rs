@@ -13,10 +13,16 @@ pub(crate) struct CollectionViewport {
     pub wheel_step: f32,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub(crate) struct CollectionScrollbar {
     pub id: ComponentId,
     drag: Option<(f32, f32)>,
+}
+// 克隆控件不能把旧指针捕获和焦点身份带到另一棵子树。
+impl Clone for CollectionScrollbar {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
 }
 impl Default for CollectionScrollbar {
     fn default() -> Self {

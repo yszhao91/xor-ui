@@ -1,6 +1,24 @@
 use super::*;
 
 #[test]
+fn focus_loss_cancels_stale_composition_modifiers_and_click_pair() {
+    let mut adapter = WinitEventAdapter {
+        modifiers: ModifiersState::CONTROL | ModifiersState::SHIFT,
+        pressed_pointer: Some((PointerButton::Left, Point::default())),
+        ..Default::default()
+    };
+    adapter.translate(&WinitEvent::Ime(Ime::Preedit("ni".to_string(), None)));
+    adapter.translate(&WinitEvent::Focused(false));
+    adapter.translate(&WinitEvent::Focused(true));
+    assert!(adapter.accepts_keyboard_text(ElementState::Pressed));
+    assert_eq!(adapter.modifiers, ModifiersState::default());
+    assert_eq!(
+        adapter.release_pointer_phase(PointerButton::Left),
+        PointerPhase::Up
+    );
+}
+
+#[test]
 fn named_space_uses_the_single_keyboard_path() {
     assert_eq!(
         map_named_key(&Key::Named(NamedKey::Space)),

@@ -44,7 +44,9 @@ impl Tree {
             primary_selected_key: None,
             checked_keys: Arc::default(),
             hovered_key: None,
+            press_handled: false,
             scroll_row: 0,
+            focus: Default::default(),
             scrollbar: Default::default(),
         }
     }

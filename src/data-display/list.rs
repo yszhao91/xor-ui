@@ -55,6 +55,7 @@ pub struct List {
     selected_key: Option<String>,
     viewport_height: Option<f32>,
     scroll_offset: f32,
+    focus: super::collection_navigation::CollectionFocus,
     scrollbar: super::collection_scroll::CollectionScrollbar,
 }
 
@@ -76,6 +77,7 @@ impl List {
             selected_key: None,
             viewport_height: None,
             scroll_offset: 0.0,
+            focus: Default::default(),
             scrollbar: Default::default(),
         }
     }

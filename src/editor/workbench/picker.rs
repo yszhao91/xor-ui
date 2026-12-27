@@ -94,7 +94,7 @@ impl WorkbenchPicker {
         self.title = title.into();
         self.items = items;
         self.search.set_value("");
-        self.search.focused = true;
+        self.result = None;
         self.open = true;
         self.window.reset_position();
         self.selected = 0;
@@ -147,15 +147,26 @@ impl WorkbenchPicker {
             kind: self.kind,
             item_id: item.id.clone(),
         });
-        self.scrollbar.cancel(ctx);
+        self.close(ctx)
+    }
+
+    /// 与文本弹窗一样按原输入 ID 分发生命周期，关闭后也要清除预编辑。
+    pub(super) fn input_lifecycle(&mut self, ctx: &mut EventCtx, event: &UiEvent) -> bool {
+        Component::handle_event(&mut self.search, ctx, event) == EventPropagation::Stop
+    }
+
+    fn release(&mut self, ctx: &mut EventCtx) {
         self.window.cancel_drag(ctx);
-        self.overlay.close(ctx, &mut self.open);
-        EventPropagation::Stop
+        self.scrollbar.cancel(ctx);
+        ctx.release_pointer(
+            ctx.captured_pointer()
+                .filter(|id| *id == self.search.id())
+                .unwrap_or(self.window.capture_id()),
+        );
     }
 
     fn close(&mut self, ctx: &mut EventCtx) -> EventPropagation {
-        self.window.cancel_drag(ctx);
-        self.scrollbar.cancel(ctx);
+        self.release(ctx);
         self.overlay.close(ctx, &mut self.open);
         EventPropagation::Stop
     }

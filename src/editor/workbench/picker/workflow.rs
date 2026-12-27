@@ -109,6 +109,17 @@ impl EditorWorkbench {
             return EventPropagation::Continue;
         }
         let propagation = Component::handle_event(&mut self.picker, ctx, event);
+        if self.consume_picker_result(ctx) {
+            return EventPropagation::Stop;
+        }
+        propagation
+    }
+
+    /// 普通派发和指针捕获回传只消费一次同一结果。
+    pub(in crate::editor::workbench) fn consume_picker_result(
+        &mut self,
+        ctx: &mut EventCtx,
+    ) -> bool {
         if let Some(result) = self.picker.take_result() {
             let selected_entity = self.selected_entity_id();
             let command = match result.kind {
@@ -134,8 +145,8 @@ impl EditorWorkbench {
             };
             self.dispatch_action(EditorAction::QueueHostCommand(command));
             ctx.request_redraw();
-            return EventPropagation::Stop;
+            return true;
         }
-        propagation
+        false
     }
 }

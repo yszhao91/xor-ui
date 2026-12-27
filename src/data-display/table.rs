@@ -90,6 +90,7 @@ pub struct Table {
     clicked_column_key: Option<String>,
     viewport_height: Option<f32>,
     scroll_offset: f32,
+    focus: super::collection_navigation::CollectionFocus,
     scrollbar: super::collection_scroll::CollectionScrollbar,
 }
 
@@ -117,6 +118,7 @@ impl Table {
             clicked_column_key: None,
             viewport_height: None,
             scroll_offset: 0.0,
+            focus: Default::default(),
             scrollbar: Default::default(),
         }
     }

@@ -33,7 +33,8 @@ impl Component for Button {
     }
 
     fn focus_registration(&self) -> Option<crate::core::FocusRegistration> {
-        (!self.config.disabled).then(|| crate::core::FocusRegistration::new(self.component_id))
+        (!self.config.disabled && !self.config.loading)
+            .then(|| crate::core::FocusRegistration::new(self.component_id))
     }
 
     fn transform(&self) -> &ComponentTransform {
@@ -61,7 +62,7 @@ impl Component for Button {
                 padding_x + content_width
             } else {
                 // 首次调用，使用估算值（会在首次渲染时更新）
-                let icon_gap = if self.config.icon.is_some() {
+                let icon_gap = if self.config.icon.is_some() || self.config.loading {
                     get_button_icon_gap(self.config.size)
                 } else {
                     0.0
@@ -69,7 +70,7 @@ impl Component for Button {
 
                 // 使用缓存的图标宽度或估算值
                 let icon_width = self.cached_icon_width.unwrap_or_else(|| {
-                    if self.config.icon.is_some() {
+                    if self.config.icon.is_some() || self.config.loading {
                         // 根据字体大小估算图标宽度
                         style
                             .as_ref()
@@ -83,10 +84,10 @@ impl Component for Button {
                 // 使用缓存的文本宽度或估算值
                 let text_width = self.cached_text_width.unwrap_or({
                     // 粗略估算：每个字符约 8 像素
-                    self.config.text.len() as f32 * 8.0
+                    self.config.text.chars().count() as f32 * 8.0
                 });
 
-                let content_width = if self.config.icon.is_some() {
+                let content_width = if self.config.icon.is_some() || self.config.loading {
                     icon_width + icon_gap + text_width
                 } else {
                     text_width
@@ -118,12 +119,26 @@ impl Component for Button {
         self.render_button_content(ctx);
     }
 
+    fn advance_animation(&mut self, now: web_time::Instant) -> bool {
+        if !self.config.loading {
+            self.loading_phase = 0.;
+            return self.loading_start.take().is_some();
+        }
+        let start = *self.loading_start.get_or_insert(now);
+        // 每秒一圈，先取亚秒部分再转 f32，长时间运行仍可分辨相邻帧。
+        self.loading_phase = now.saturating_duration_since(start).subsec_nanos() as f32 / 1e9;
+        true
+    }
+
     fn handle_event(
         &mut self,
         ctx: &mut crate::core::EventCtx,
         event: &UiEvent,
     ) -> EventPropagation {
-        if self.config.disabled || self.config.loading {
+        if (self.config.disabled || self.config.loading)
+            && !matches!(event, UiEvent::Blur(_))
+            && !event.is_pointer_event(PointerPhase::Leave)
+        {
             return EventPropagation::Continue;
         }
 
@@ -133,11 +148,14 @@ impl Component for Button {
                 self.hovered = self.contains_event_point(event);
 
                 if self.hovered != was_hovered {
-                    self.state = if self.hovered {
-                        ButtonState::Hover
-                    } else {
-                        ButtonState::Default
-                    };
+                    if self.state != ButtonState::Active || !self.hovered {
+                        self.state = if self.hovered {
+                            ButtonState::Hover
+                        } else {
+                            ButtonState::Default
+                        };
+                    }
+                    ctx.request_redraw();
                     if self.hovered {
                         if let Some(ref callback) = self.config.on_mouse_enter {
                             callback();
@@ -155,6 +173,7 @@ impl Component for Button {
                 if self.contains_event_point(event) {
                     ctx.request_focus(self.component_id);
                     self.state = ButtonState::Active;
+                    ctx.request_redraw();
                     return EventPropagation::Stop;
                 }
                 EventPropagation::Continue
@@ -162,13 +181,9 @@ impl Component for Button {
 
             _ if event.is_primary_pointer_event(PointerPhase::Up) => {
                 if self.state == ButtonState::Active {
+                    ctx.request_redraw();
                     if self.contains_event_point(event) {
-                        self.clicked = true;
-                        self.state = ButtonState::Hover;
-                        if let Some(ref callback) = self.config.on_click {
-                            callback();
-                        }
-                        return EventPropagation::Stop;
+                        return self.emit_click();
                     }
                     self.state = ButtonState::Default;
                 }
@@ -178,6 +193,7 @@ impl Component for Button {
             _ if event.is_primary_pointer_event(PointerPhase::Click) => {
                 if self.contains_event_point(event) {
                     ctx.request_focus(self.component_id);
+                    ctx.request_redraw();
                     self.emit_click()
                 } else {
                     EventPropagation::Continue
@@ -196,8 +212,14 @@ impl Component for Button {
             }
 
             _ if event.is_pointer_event(PointerPhase::Enter) => {
+                if self.hovered {
+                    return EventPropagation::Continue;
+                }
                 self.hovered = true;
-                self.state = ButtonState::Hover;
+                ctx.request_redraw();
+                if self.state != ButtonState::Active {
+                    self.state = ButtonState::Hover;
+                }
                 if let Some(ref callback) = self.config.on_mouse_enter {
                     callback();
                 }
@@ -205,9 +227,14 @@ impl Component for Button {
             }
 
             _ if event.is_pointer_event(PointerPhase::Leave) => {
-                self.hovered = false;
+                if !self.hovered && !matches!(self.state, ButtonState::Active | ButtonState::Hover)
+                {
+                    return EventPropagation::Continue;
+                }
+                let was_hovered = std::mem::take(&mut self.hovered);
                 self.state = ButtonState::Default;
-                if let Some(ref callback) = self.config.on_mouse_leave {
+                ctx.request_redraw();
+                if was_hovered && let Some(ref callback) = self.config.on_mouse_leave {
                     callback();
                 }
                 EventPropagation::Stop
@@ -221,12 +248,16 @@ impl Component for Button {
                         crate::core::KeyCode::Enter | crate::core::KeyCode::Space
                     ) =>
             {
+                ctx.request_redraw();
                 self.emit_click()
             }
 
             UiEvent::Focus(event) if event.target_id == self.component_id.to_string() => {
                 self.focused = true;
-                self.state = ButtonState::Focus;
+                // 运行时在 Down 后同步派发 Focus，按下尚未结束。
+                if self.state != ButtonState::Active {
+                    self.state = ButtonState::Focus;
+                }
                 if let Some(ref callback) = self.config.on_focus {
                     callback();
                 }
@@ -235,6 +266,7 @@ impl Component for Button {
 
             UiEvent::Blur(event) if event.target_id == self.component_id.to_string() => {
                 self.focused = false;
+                self.hovered = false;
                 self.state = ButtonState::Default;
                 if let Some(ref callback) = self.config.on_blur {
                     callback();

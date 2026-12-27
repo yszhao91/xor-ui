@@ -4,19 +4,22 @@ use super::*;
 impl UiRuntime {
     /// 宿主已验证来源身份后报告子表面焦点；隐藏或模态外的组件不能抢焦点。
     /// 迟到的失焦只清理同一目标，不能清除后来已获得焦点的其它控件。
-    pub fn synchronize_native_focus(&mut self, target: ComponentId, active: bool) {
+    /// 返回本次产生的动作、剪贴板和窗口状态。winit 宿主使用同名宿主方法消费。
+    pub fn synchronize_native_focus(
+        &mut self,
+        target: ComponentId,
+        active: bool,
+    ) -> RuntimeOutcome {
         let old = self.focus.get_focused();
-        let mut closed = self.reconcile_component_state(Vec::new());
+        let mut effects = Effects::default();
+        self.reconcile_component_state(Vec::new(), &mut effects);
         if active {
             self.focus.focus(target);
         } else if self.focus.get_focused() == Some(target) {
             self.focus.blur_all();
         }
-        let new = self.focus.get_focused();
-        if old != new {
-            self.ime.clear();
-            self.dispatch_focus_change(old, new, &mut closed, false);
-        }
+        self.finish_focus_change(old, &mut effects, false);
+        self.outcome(false, effects)
     }
 }
 

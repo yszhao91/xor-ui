@@ -68,10 +68,12 @@ impl Component for RuntimeProbe {
             }
             UiEvent::Focus(event) => {
                 self.focus_events.push(format!("focus:{}", event.target_id));
+                ctx.submit_action(ApplicationAction::new("probe.focus"));
                 EventPropagation::Continue
             }
             UiEvent::Blur(event) => {
                 self.focus_events.push(format!("blur:{}", event.target_id));
+                ctx.write_clipboard_text("probe.blur");
                 EventPropagation::Continue
             }
             UiEvent::Pointer(pointer) if pointer.event_type == PointerPhase::Down => {

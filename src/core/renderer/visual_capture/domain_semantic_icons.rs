@@ -74,7 +74,13 @@ fn domain_and_document_semantic_icons_visual_capture() {
                 },
             )
             .position(24.0, 24.0)
-            .size(550.0, 260.0);
+            .size(550.0, 0.0);
+            // 分组换行高度由同一 Toolbar 计算，最后一行也须位于背景和命中域内。
+            toolbar.size.1 = toolbar.content_height();
+            assert!(toolbar.size.1 + 24.0 <= 320.0);
+            for (_, item) in toolbar.layout_items() {
+                assert!(item.bottom() <= toolbar.size.1 && item.right() <= toolbar.size.0);
+            }
             toolbar.update_transform(&Transform2D::identity());
             let mut runtime = UiRuntime::new(toolbar);
             let mut ctx = UIRenderContext::new_with_scale_factor(

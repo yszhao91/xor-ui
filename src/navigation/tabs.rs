@@ -12,8 +12,11 @@ use serde::{Deserialize, Serialize};
 
 mod config;
 mod controls;
+mod drag;
+mod geometry;
 mod horizontal;
 mod input;
+mod keyboard;
 mod layout;
 mod model;
 mod tab_render;
@@ -31,8 +34,21 @@ pub use theme::TabsTheme;
 #[cfg(test)]
 mod tests;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Tabs {
+    /// 控件是单个 Tab 停靠点。运行时身份与命中缓存不写入作者数据。
+    #[serde(skip, default = "uuid::Uuid::new_v4")]
+    id: crate::ComponentId,
+    #[serde(skip)]
+    focused: bool,
+    #[serde(skip)]
+    reveal_active: bool,
+    #[serde(skip)]
+    layout: Option<geometry::TabLayout>,
+    #[serde(skip)]
+    pending_edit: Option<(String, EditAction)>,
+    #[serde(skip)]
+    drag: Option<drag::Drag>,
     pub config: TabsConfig,
     pub tabs: Vec<Tab>,
 
@@ -62,23 +78,26 @@ struct TabVisualState {
     index: usize,
 }
 
-#[derive(Debug, Clone, Copy)]
-struct HorizontalOverflowMetrics {
-    overflow: bool,
-    tab_start: f32,
-    viewport_start: f32,
-    viewport_width: f32,
-    min_scroll: f32,
-    left_control: Rect,
-    right_control: Rect,
-}
-
 impl Tabs {
     const TAB_BAR_MARGIN: f32 = 16.0;
     const OVERFLOW_CONTROL_WIDTH: f32 = 32.0;
 
-    pub fn new(config: TabsConfig, tabs: Vec<Tab>) -> Self {
+    pub fn new(mut config: TabsConfig, tabs: Vec<Tab>) -> Self {
+        if config.active_key.is_empty() {
+            config.active_key = config
+                .default_active_key
+                .as_ref()
+                .and_then(|key| tabs.iter().find(|tab| !tab.disabled && tab.key == *key))
+                .or_else(|| tabs.iter().find(|tab| !tab.disabled))
+                .map_or_else(String::new, |tab| tab.key.clone());
+        }
         Self {
+            id: uuid::Uuid::new_v4(),
+            focused: false,
+            reveal_active: true,
+            layout: None,
+            pending_edit: None,
+            drag: None,
             config,
             tabs,
             transform: ComponentTransform::default(),
@@ -108,20 +127,37 @@ impl Tabs {
     /// 设置活动的 tab
     pub fn set_active_key(&mut self, key: impl Into<String>) {
         self.config.active_key = key.into();
+        self.reveal_active = true;
     }
 
     /// 添加新 tab
     pub fn add_tab(&mut self, tab: Tab) {
+        if self.config.active_key.is_empty() && !tab.disabled {
+            self.set_active_key(tab.key.clone());
+        }
         self.tabs.push(tab);
     }
 
     /// 移除 tab
     pub fn remove_tab(&mut self, key: &str) -> Option<Tab> {
-        if let Some(idx) = self.tabs.iter().position(|t| t.key == key) {
-            Some(self.tabs.remove(idx))
-        } else {
-            None
+        let index = self.tabs.iter().position(|t| t.key == key)?;
+        let removed = self.tabs.remove(index);
+        self.hovered_tab = None;
+        self.hovered_close = None;
+        if self.config.active_key == key {
+            let (before, after) = self.tabs.split_at(index);
+            let next = after
+                .iter()
+                .chain(before.iter().rev())
+                .find(|tab| !tab.disabled);
+            self.set_active_key(next.map_or_else(String::new, |tab| tab.key.clone()));
         }
+        Some(removed)
+    }
+
+    /// 取走最近一次编辑通知。删除已经生效，新增由宿主决定内容及唯一键。
+    pub fn take_edit(&mut self) -> Option<(String, EditAction)> {
+        self.pending_edit.take()
     }
 
     /// 获取活动的 tab
@@ -150,13 +186,22 @@ impl Component for Tabs {
         Rect::new(0.0, 0.0, self.size.0, self.size.1)
     }
 
+    fn focus_registration(&self) -> Option<crate::FocusRegistration> {
+        self.tabs
+            .iter()
+            .any(|tab| !tab.disabled)
+            .then(|| crate::FocusRegistration::new(self.id))
+    }
+
+    fn cancel_pointer_interaction(&mut self, ctx: &mut crate::EventCtx) {
+        self.cancel_drag(ctx);
+        self.hovered_tab = None;
+        self.hovered_close = None;
+    }
+
     fn render_content(&mut self, ctx: &mut UIRenderContext) {
         ctx.push_clip(Rect::new(0.0, 0.0, self.size.0, self.size.1));
-        // 使用本地坐标系统渲染
-        match self.config.tab_placement {
-            TabPlacement::Top | TabPlacement::Bottom => self.render_horizontal(ctx),
-            TabPlacement::Start | TabPlacement::End => self.render_vertical(ctx),
-        }
+        self.render_strip(ctx);
         ctx.pop_clip();
     }
 
@@ -165,6 +210,12 @@ impl Component for Tabs {
         ctx: &mut crate::core::EventCtx,
         event: &UiEvent,
     ) -> EventPropagation {
+        if let Some(result) = self.handle_navigation(ctx, event) {
+            return result;
+        }
+        if self.drag_event(ctx, event) {
+            return EventPropagation::Stop;
+        }
         let previous_hover = (self.hovered_tab, self.hovered_close);
         let previous_scroll = self.scroll_offset;
         let tab_event = self.handle_event_internal(event);
@@ -177,19 +228,19 @@ impl Component for Tabs {
         if let Some(tab_event) = tab_event {
             match tab_event {
                 TabEvent::Click(key) => {
-                    self.config.active_key = key;
+                    self.set_active_key(key);
+                    ctx.request_focus(self.id);
                     ctx.request_redraw();
                     EventPropagation::Stop
                 }
                 TabEvent::Edit(key, action) => {
-                    match action {
-                        EditAction::Add => {
-                            // 添加新 tab 的逻辑由外部处理
-                        }
-                        EditAction::Remove => {
-                            self.remove_tab(&key);
+                    if action == EditAction::Remove {
+                        self.remove_tab(&key);
+                        if self.focus_registration().is_none() && ctx.has_focus(self.id) {
+                            ctx.clear_focus();
                         }
                     }
+                    self.pending_edit = Some((key, action));
                     ctx.request_redraw();
                     EventPropagation::Stop
                 }

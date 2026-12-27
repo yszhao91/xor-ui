@@ -18,42 +18,28 @@ impl Tabs {
     }
 
     pub fn get_content_bounds(&self) -> Rect {
-        let tab_bar_height = self.get_tab_bar_height();
+        let bar = self.bar_rect();
+        let width = self.size.0.max(0.);
+        let height = self.size.1.max(0.);
         match self.config.tab_placement {
-            TabPlacement::Top => Rect {
-                x: 0.0,
-                y: tab_bar_height,
-                width: self.size.0,
-                height: self.size.1 - tab_bar_height,
-            },
-            TabPlacement::Bottom => Rect {
-                x: 0.0,
-                y: 0.0,
-                width: self.size.0,
-                height: self.size.1 - tab_bar_height,
-            },
-            TabPlacement::Start => Rect {
-                x: tab_bar_height,
-                y: 0.0,
-                width: self.size.0 - tab_bar_height,
-                height: self.size.1,
-            },
-            TabPlacement::End => Rect {
-                x: 0.0,
-                y: 0.0,
-                width: self.size.0 - tab_bar_height,
-                height: self.size.1,
-            },
+            TabPlacement::Top => Rect::new(0., bar.height, width, height - bar.height),
+            TabPlacement::Bottom => Rect::new(0., 0., width, height - bar.height),
+            TabPlacement::Start => Rect::new(bar.width, 0., width - bar.width, height),
+            TabPlacement::End => Rect::new(0., 0., width - bar.width, height),
         }
     }
 
     pub(super) fn get_tab_padding(&self) -> (f32, f32) {
         match self.config.tab_type {
-            TabType::Line => match self.config.size {
-                Size::Small => self.theme.horizontal_item_padding_sm,
-                Size::Middle => self.theme.horizontal_item_padding,
-                Size::Large => self.theme.horizontal_item_padding_lg,
-            },
+            TabType::Line => {
+                let (x, y) = match self.config.size {
+                    Size::Small => self.theme.horizontal_item_padding_sm,
+                    Size::Middle => self.theme.horizontal_item_padding,
+                    Size::Large => self.theme.horizontal_item_padding_lg,
+                };
+                // 焦点线内缩 2 DIP，文字与边框之间还需保留可见空隙。
+                (x.max(if self.vertical() { 10. } else { 6. }), y)
+            }
             TabType::Card | TabType::EditableCard => match self.config.size {
                 Size::Small => self.theme.card_padding_sm,
                 Size::Middle => self.theme.card_padding,
@@ -94,70 +80,32 @@ impl Tabs {
         (position, width)
     }
 
-    pub(super) fn extra_left_width(&self) -> f32 {
-        if matches!(
-            self.config.tab_bar_extra_content,
-            Some(TabBarExtraContent::Both { left: Some(_), .. })
-        ) {
-            100.0
-        } else {
-            0.0
+    pub(super) fn vertical(&self) -> bool {
+        matches!(
+            self.config.tab_placement,
+            TabPlacement::Start | TabPlacement::End
+        )
+    }
+
+    /// 侧栏默认占三行高度的宽度（DIP），给正文至少保留一半可用宽度。
+    pub(super) fn bar_rect(&self) -> Rect {
+        let (w, h) = (self.size.0.max(0.), self.size.1.max(0.));
+        let row = self.get_tab_bar_height().max(0.);
+        let side = (3. * row).min(w * 0.5);
+        match self.config.tab_placement {
+            TabPlacement::Top => Rect::new(0., 0., w, row.min(h)),
+            TabPlacement::Bottom => Rect::new(0., (h - row).max(0.), w, row.min(h)),
+            TabPlacement::Start => Rect::new(0., 0., side, h),
+            TabPlacement::End => Rect::new(w - side, 0., side, h),
         }
     }
 
-    pub(super) fn cached_total_width(&self, gutter: f32) -> f32 {
-        let tabs = self.cached_tab_widths.iter().sum::<f32>();
-        let gutters = self.cached_tab_widths.len().saturating_sub(1) as f32 * gutter;
-        tabs + gutters
-    }
-
-    pub(super) fn horizontal_overflow_metrics(
-        &self,
-        total_width: f32,
-        tab_bar_y: f32,
-        tab_bar_height: f32,
-    ) -> HorizontalOverflowMetrics {
-        let extra_left = self.extra_left_width();
-        let natural_start = Self::TAB_BAR_MARGIN + extra_left;
-        let unreserved_width = (self.size.0 - Self::TAB_BAR_MARGIN * 2.0 - extra_left).max(0.0);
-        let overflow = total_width > unreserved_width;
-        let controls_width = if overflow {
-            Self::OVERFLOW_CONTROL_WIDTH * 2.0
-        } else {
-            0.0
-        };
-        let viewport_start = natural_start
-            + if overflow {
-                Self::OVERFLOW_CONTROL_WIDTH
-            } else {
-                0.0
-            };
-        let viewport_width = (unreserved_width - controls_width).max(0.0);
-        let tab_start = if self.config.centered && !overflow {
-            (self.size.0 - total_width) / 2.0
-        } else {
-            viewport_start
-        };
-        let min_scroll = -(total_width - viewport_width).max(0.0);
-
-        HorizontalOverflowMetrics {
-            overflow,
-            tab_start,
-            viewport_start,
-            viewport_width,
-            min_scroll,
-            left_control: Rect::new(
-                natural_start,
-                tab_bar_y,
-                Self::OVERFLOW_CONTROL_WIDTH,
-                tab_bar_height,
-            ),
-            right_control: Rect::new(
-                viewport_start + viewport_width,
-                tab_bar_y,
-                Self::OVERFLOW_CONTROL_WIDTH,
-                tab_bar_height,
-            ),
-        }
+    pub(super) fn close_rect(&self, rect: Rect) -> Rect {
+        Rect::new(
+            rect.right() - self.get_tab_padding().0 - 14.,
+            rect.y + (rect.height - 14.) / 2.,
+            14.,
+            14.,
+        )
     }
 }

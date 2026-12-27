@@ -30,7 +30,11 @@ fn every_semantic_icon_rasterizes_at_editor_sizes_without_fallback() {
 #[test]
 fn existing_semantic_serialization_and_resource_names_remain_stable() {
     // Serde 二进制格式使用枚举顺序，以已发布主线为基准；新语义追加在其 Fallback 之后。
+    assert_eq!(SemanticIcon::Frame as usize, 70);
     assert_eq!(SemanticIcon::Fallback as usize, 80);
+    assert_eq!(SemanticIcon::StartupScene as usize, 213);
+    assert_eq!(SemanticIcon::Fullscreen as usize, 214);
+    assert_eq!(SemanticIcon::Fullscreen.file_name(), "fullscreen.svg");
     assert_eq!(SemanticIcon::Move3D as usize, 67);
     assert_eq!(SemanticIcon::Duplicate as usize, 22);
     assert_eq!(

@@ -10,44 +10,54 @@ impl FocusManager {
             .map(|trap| trap.previous_focus)
     }
 
-    /// 进入焦点陷阱
+    /// 同一覆盖层重复挂载时更新可选项，保留初次进入前的返回目标。
     pub fn enter_focus_trap(&mut self, trap_id: ComponentId, components: Vec<ComponentId>) {
-        let trap = FocusTrap {
-            id: trap_id,
-            components: components.clone(),
-            previous_focus: self.focused,
-        };
-
-        self.focus_trap_stack.push(trap);
-
-        // 聚焦陷阱内的第一个可聚焦组件
-        for &id in &components {
-            if self.is_focusable(id) {
-                self.focus(id);
-                break;
+        if let Some(index) = self
+            .focus_trap_stack
+            .iter()
+            .position(|trap| trap.id == trap_id)
+        {
+            self.focus_trap_stack[index].components = components;
+            if index + 1 != self.focus_trap_stack.len()
+                || self.focused.is_some_and(|id| {
+                    self.focus_trap_stack[index].components.contains(&id) && self.is_focusable(id)
+                })
+            {
+                return;
             }
+        } else {
+            self.focus_trap_stack.push(FocusTrap {
+                id: trap_id,
+                components,
+                previous_focus: self.focused,
+            });
         }
+        // 子控件可能要到下一次组件树同步才注册，此时不能保留背景焦点。
+        self.blur_all();
+        self.focus_next();
     }
 
-    /// 退出焦点陷阱
+    /// 关闭非顶层时只接续返回链。顶层退出后优先恢复仍合法的原目标。
     pub fn exit_focus_trap(&mut self, trap_id: ComponentId) -> bool {
-        if let Some(pos) = self.focus_trap_stack.iter().position(|t| t.id == trap_id) {
-            let trap = self.focus_trap_stack.remove(pos);
-
-            // 恢复之前的焦点
-            if let Some(prev) = trap.previous_focus {
-                if self.is_focusable(prev) {
-                    self.focus(prev);
-                } else {
-                    self.blur_all();
-                }
-            } else {
-                self.blur_all();
-            }
-
-            true
+        let Some(pos) = self
+            .focus_trap_stack
+            .iter()
+            .position(|trap| trap.id == trap_id)
+        else {
+            return false;
+        };
+        let trap = self.focus_trap_stack.remove(pos);
+        if let Some(child) = self.focus_trap_stack.get_mut(pos) {
+            child.previous_focus = trap.previous_focus;
         } else {
-            false
+            self.blur_all();
+            if let Some(previous) = trap.previous_focus
+                && !self.focus(previous)
+                && !self.focus_trap_stack.is_empty()
+            {
+                self.focus_next();
+            }
         }
+        true
     }
 }

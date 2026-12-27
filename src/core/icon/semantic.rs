@@ -75,7 +75,6 @@ semantic_icons! {
     Move3D => ("move-3d", "move-3-d.svg"),
     Rotate3D => ("rotate-3d", "rotate-3-d.svg"),
     Scale => ("scale", "scaling.svg"),
-    Fullscreen => ("fullscreen", "fullscreen.svg"),
     Frame => ("frame", "frame.svg"),
     Play => ("play", "play.svg"),
     Pause => ("pause", "pause.svg"),
@@ -230,4 +229,6 @@ semantic_icons! {
     ViewBottom => ("view-bottom", "cad-view-bottom.svg", local),
     SelectGeometryAll => ("select-geometry-all", "cad-select-all.svg", local),
     StartupScene => ("startup-scene", "file-play.svg"),
+    // 全屏语义后加入，不改变 Frame 至 StartupScene 的原始二进制序号。
+    Fullscreen => ("fullscreen", "fullscreen.svg"),
 }

@@ -51,10 +51,20 @@ impl WinitRuntimeHost {
 
     /// 将宿主事务产生的延迟 UI 状态同步到运行时和原生窗口。
     pub fn synchronize(&mut self, window: &Window, runtime: &mut UiRuntime) -> RuntimeOutcome {
-        let mut outcome = runtime.synchronize();
-        self.drain_platform_clipboard(runtime, &mut outcome);
-        self.apply_window_state(window, &outcome);
-        outcome
+        let outcome = runtime.synchronize();
+        self.finish(window, runtime, outcome)
+    }
+
+    /// 原生子表面聚焦也要消费失焦动作、剪贴板指令并更新输入法窗口。
+    pub fn synchronize_native_focus(
+        &mut self,
+        window: &Window,
+        runtime: &mut UiRuntime,
+        target: super::ComponentId,
+        active: bool,
+    ) -> RuntimeOutcome {
+        let outcome = runtime.synchronize_native_focus(target, active);
+        self.finish(window, runtime, outcome)
     }
 
     /// 派发一个逻辑事件，并在返回前完成所有平台输出和剪贴板回送。
@@ -71,7 +81,16 @@ impl WinitRuntimeHost {
             event,
             (size.width as f32 / scale, size.height as f32 / scale),
         );
-        let mut outcome = runtime.dispatch_event(event);
+        let outcome = runtime.dispatch_event(event);
+        self.finish(window, runtime, outcome)
+    }
+
+    fn finish(
+        &mut self,
+        window: &Window,
+        runtime: &mut UiRuntime,
+        mut outcome: RuntimeOutcome,
+    ) -> RuntimeOutcome {
         self.drain_platform_clipboard(runtime, &mut outcome);
         let mut clipboard = VecDeque::from(std::mem::take(&mut outcome.clipboard_commands));
 
@@ -175,6 +194,7 @@ fn cursor_client_state(previous: bool, event: &UiEvent, size: (f32, f32)) -> boo
 }
 
 fn merge_outcomes(target: &mut RuntimeOutcome, source: RuntimeOutcome) {
+    target.clipboard_commands.extend(source.clipboard_commands);
     target.consumed |= source.consumed;
     target.redraw_requested |= source.redraw_requested;
     target.cursor = source.cursor;

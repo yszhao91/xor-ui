@@ -1,7 +1,10 @@
 //! 原运行时上下文提交；覆盖层与最终显式焦点请求按生命周期协调。
 use super::*;
 impl UiRuntime {
-    pub(super) fn apply_context(&mut self, ctx: &mut EventCtx, closed: &mut Vec<OverlayId>) {
+    pub(super) fn apply_context(&mut self, ctx: &mut EventCtx, effects: &mut Effects) {
+        effects.actions.append(&mut ctx.actions);
+        effects.clipboard.append(&mut ctx.clipboard);
+        let closed = &mut effects.closed;
         if let Some(request) = ctx.capture_request {
             match request {
                 CaptureRequest::Capture(id) => self.pointer_capture = Some(id),
@@ -31,9 +34,16 @@ impl UiRuntime {
             {
                 overlay.z_index = modal_z.saturating_add(overlay.z_index);
             }
-            if overlay.modal && !overlay.focus_trap.is_empty() {
+            // 空焦点域也须隔离背景。原位替换为非模态时释放旧约束。
+            if overlay.modal {
                 self.focus
                     .enter_focus_trap(overlay.id, overlay.focus_trap.clone());
+            } else if self
+                .overlays
+                .iter()
+                .any(|old| old.id == overlay.id && old.modal)
+            {
+                self.focus.exit_focus_trap(overlay.id);
             }
             self.overlays.retain(|item| item.id != overlay.id);
             if overlay.blocks_input_below {

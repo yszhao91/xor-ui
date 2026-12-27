@@ -10,7 +10,7 @@ impl Table {
     pub(super) fn viewport_height(&self) -> f32 {
         self.viewport_height
             .or(self.layout_props.max_height)
-            .unwrap_or(self.natural_height())
+            .unwrap_or_else(|| self.natural_height())
     }
     pub(super) fn body_height(&self) -> f32 {
         (self.viewport_height() - self.header_height() - self.footer_height()).max(0.0)

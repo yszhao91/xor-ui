@@ -12,6 +12,14 @@ impl EditorWorkbench {
         event: &UiEvent,
     ) -> EventPropagation {
         let propagation = Component::handle_event(&mut self.prompt_dialog, ctx, event);
+        if self.consume_prompt_result(ctx) {
+            return EventPropagation::Stop;
+        }
+        propagation
+    }
+
+    /// 普通派发和指针捕获回传只消费一次同一结果。
+    pub(super) fn consume_prompt_result(&mut self, ctx: &mut EventCtx) -> bool {
         if let Some(result) = self.prompt_dialog.take_result() {
             if result.command_key.starts_with("project/") {
                 self.finish_project_file_prompt(
@@ -20,7 +28,7 @@ impl EditorWorkbench {
                     &result.value,
                 );
                 ctx.request_redraw();
-                return EventPropagation::Stop;
+                return true;
             }
             let payload = if result.command_key == "hierarchy/create_folder" {
                 json!({
@@ -37,9 +45,9 @@ impl EditorWorkbench {
                 EditorWorkbenchCommand::new(result.command_key).with_payload(payload.to_string()),
             ));
             ctx.request_redraw();
-            return EventPropagation::Stop;
+            return true;
         }
-        propagation
+        false
     }
 
     pub(super) fn open_rename_prompt(&mut self, ctx: &mut EventCtx, entity_id: String) {

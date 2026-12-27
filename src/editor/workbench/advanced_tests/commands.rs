@@ -3,6 +3,56 @@ use super::fixture::*;
 use super::*;
 
 #[test]
+fn captured_prompt_click_commits_once_and_releases_input() {
+    let mut runtime = UiRuntime::new(EditorWorkbench::new(1000., 700.));
+    runtime.dispatch_event(&UiEvent::key_down(KeyCode::F2));
+    let bounds = runtime.overlays().last().unwrap().bounds;
+    let ok = crate::Point::new(bounds.right() - 58., bounds.bottom() - 29.);
+    runtime.dispatch_event(&UiEvent::pointer_down(ok));
+    runtime.dispatch_event(&UiEvent::pointer_up(ok));
+    let result = runtime.dispatch_event(&UiEvent::pointer_click(ok));
+    assert!(result.consumed);
+    assert_eq!(result.pointer_capture, None);
+    assert_eq!(result.ime_candidate_area, None);
+    assert!(runtime.overlays().is_empty());
+    assert_eq!(
+        workbench(&mut runtime)
+            .take_host_commands()
+            .iter()
+            .filter(|cmd| cmd.key == "edit/rename")
+            .count(),
+        1
+    );
+    runtime.synchronize();
+    assert!(workbench(&mut runtime).take_host_commands().is_empty());
+}
+
+#[test]
+fn rename_prompt_traps_tab_drags_and_excludes_hidden_fields() {
+    let mut runtime = UiRuntime::new(EditorWorkbench::new(1000., 700.));
+    runtime.dispatch_event(&UiEvent::key_down(KeyCode::F2));
+    let input = runtime.focused().expect("改名框");
+    let initial = runtime.overlays().last().unwrap().bounds;
+    let tab = runtime.dispatch_event(&UiEvent::key_down(KeyCode::Tab));
+    assert_eq!(tab.focused, Some(input));
+    assert!(tab.closed_overlays.is_empty());
+    let start = crate::Point::new(initial.x + 30., initial.y + 14.);
+    let end = crate::Point::new(start.x + 60., start.y + 42.);
+    runtime.dispatch_event(&UiEvent::pointer_down(start));
+    runtime.dispatch_event(&UiEvent::pointer_move(end));
+    runtime.dispatch_event(&UiEvent::pointer_up(end));
+    let moved = runtime.overlays().last().unwrap().bounds;
+    assert_eq!((moved.x, moved.y), (initial.x + 60., initial.y + 42.));
+    let cancel = runtime.dispatch_event(&UiEvent::key_down(KeyCode::Escape));
+    assert_eq!(cancel.focused, None);
+    assert_eq!(cancel.ime_candidate_area, None);
+    assert_eq!(cancel.pointer_capture, None);
+    assert!(workbench(&mut runtime).take_host_commands().is_empty());
+    runtime.synchronize_native_focus(input, true);
+    assert_ne!(runtime.focused(), Some(input));
+}
+
+#[test]
 fn f2_rename_prompt_routes_typed_command_with_entity_identity() {
     let mut runtime = UiRuntime::new(EditorWorkbench::new(1000.0, 700.0));
     let selected_id = workbench(&mut runtime).selected_entity_id();

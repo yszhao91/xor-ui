@@ -25,7 +25,9 @@ impl Button {
         let text_width = ctx.measure_text(&self.config.text, font_size);
         self.cached_text_width = Some(text_width);
 
-        let icon_width = if self.config.icon.is_some() {
+        let icon_width = if self.config.loading && self.config.icon.is_none() {
+            font_size
+        } else if self.config.icon.is_some() {
             // 根据图标类型计算宽度
             match &self.config.icon {
                 Some(crate::core::icon::IconType::Unicode(icon_text)) => {
@@ -42,12 +44,16 @@ impl Button {
         self.cached_icon_width = Some(icon_width);
 
         // 计算内容总宽度
-        let icon_gap = if self.config.icon.is_some() {
+        let icon_gap = if self.config.loading && self.config.text.is_empty() {
+            0.0
+        } else if self.config.loading && self.config.icon.is_none() {
+            8.0
+        } else if self.config.icon.is_some() {
             get_button_icon_gap(self.config.size)
         } else {
             0.0
         };
-        let content_width = if self.config.icon.is_some() {
+        let content_width = if self.config.icon.is_some() || self.config.loading {
             icon_width + icon_gap + text_width
         } else {
             text_width

@@ -13,18 +13,14 @@ impl UiRuntime {
         origin: Option<OverlayId>,
     ) -> RuntimeOutcome {
         let old_focus = self.focus.get_focused();
-        let mut closed_overlays = self.reconcile_component_state(Vec::new());
-        // 组件可在关闭回调中隐藏/重建原目标，必须在新注册集合协调后核验。
-        if expected.is_some_and(|target| target != self.focus.get_focused()) {
-            if old_focus != self.focus.get_focused() {
-                self.dispatch_focus_change(
-                    old_focus,
-                    self.focus.get_focused(),
-                    &mut closed_overlays,
-                    event.pointer_position().is_some(),
-                );
-            }
-            return self.outcome(false, closed_overlays, Vec::new(), Vec::new());
+        let mut effects = Effects::default();
+        let pointer = event.pointer_position().is_some();
+        self.reconcile_component_state(Vec::new(), &mut effects);
+        // 先处理隐藏、替换和模态变化，已失效的输入法会话不能吞掉新目标的按键。
+        self.finish_focus_change(old_focus, &mut effects, pointer);
+        let old_focus = self.focused();
+        if expected.is_some_and(|target| target != old_focus) {
+            return self.outcome(false, effects);
         }
 
         // The runtime owns the single IME session. While the platform is
@@ -33,7 +29,7 @@ impl UiRuntime {
         if matches!(event, UiEvent::Keyboard(keyboard) if keyboard.is_down())
             && self.ime.is_composing()
         {
-            return self.outcome(true, closed_overlays, Vec::new(), Vec::new());
+            return self.outcome(true, effects);
         }
 
         if event.pointer_position().is_some()
@@ -50,13 +46,9 @@ impl UiRuntime {
                 Vec::new(),
             );
             clear_component_hover_subtree(self.root.as_mut(), &mut leave_ctx);
-            self.apply_context(&mut leave_ctx, &mut closed_overlays);
-            return self.outcome(
-                false,
-                closed_overlays,
-                leave_ctx.actions,
-                leave_ctx.clipboard,
-            );
+            self.apply_context(&mut leave_ctx, &mut effects);
+            self.finish_focus_change(old_focus, &mut effects, pointer);
+            return self.outcome(false, effects);
         }
         if matches!(event, UiEvent::Window(WindowEvent::Unfocused)) {
             let active_overlays = self.overlays.iter().map(|overlay| overlay.id).collect();
@@ -67,22 +59,17 @@ impl UiRuntime {
                 Vec::new(),
             );
             cancel_component_interactions(self.root.as_mut(), &mut cancel_ctx);
-            self.apply_context(&mut cancel_ctx, &mut closed_overlays);
+            self.apply_context(&mut cancel_ctx, &mut effects);
         }
 
         let (preprocessed_closed, runtime_consumed) = self.preprocess(event);
         for id in &preprocessed_closed {
-            if !closed_overlays.contains(id) {
-                closed_overlays.push(*id);
+            if !effects.closed.contains(id) {
+                effects.closed.push(*id);
             }
         }
         if !preprocessed_closed.is_empty() {
-            let reconciled = self.reconcile_component_state(preprocessed_closed);
-            for id in reconciled {
-                if !closed_overlays.contains(&id) {
-                    closed_overlays.push(id);
-                }
-            }
+            self.reconcile_component_state(preprocessed_closed, &mut effects);
         }
 
         if let UiEvent::Ime(ime) = event {
@@ -91,17 +78,8 @@ impl UiRuntime {
         }
 
         if runtime_consumed {
-            let new_focus = self.focus.get_focused();
-            if old_focus != new_focus {
-                self.ime.clear();
-                self.dispatch_focus_change(
-                    old_focus,
-                    new_focus,
-                    &mut closed_overlays,
-                    event.pointer_position().is_some(),
-                );
-            }
-            return self.outcome(true, closed_overlays, Vec::new(), Vec::new());
+            self.finish_focus_change(old_focus, &mut effects, pointer);
+            return self.outcome(true, effects);
         }
 
         let active_overlays = self.overlays.iter().map(|overlay| overlay.id).collect();
@@ -109,7 +87,7 @@ impl UiRuntime {
             self.focus.get_focused(),
             self.pointer_capture,
             active_overlays,
-            closed_overlays.clone(),
+            effects.closed.clone(),
         );
         ctx.deferred_edit_origin = origin;
         let propagation = if event.pointer_position().is_some() {
@@ -128,165 +106,28 @@ impl UiRuntime {
         if event.is_pointer_event(PointerPhase::Down)
             && old_focus.is_some()
             && ctx.focus_request.is_none()
+            && !ctx.overlays_to_open.iter().any(|spec| spec.modal)
         {
             ctx.clear_focus();
         }
         let deferred = self.take_overlay_edit(&mut ctx);
         self.pointer_barrier
             .begin_opened_overlay(event, &ctx, &self.overlays);
-        self.apply_context(&mut ctx, &mut closed_overlays);
-        let new_focus = self.focus.get_focused();
-
-        if old_focus != new_focus {
-            self.ime.clear();
-            self.dispatch_focus_change(
-                old_focus,
-                new_focus,
-                &mut closed_overlays,
-                event.pointer_position().is_some(),
-            );
-        }
+        self.apply_context(&mut ctx, &mut effects);
+        self.finish_focus_change(old_focus, &mut effects, pointer);
 
         if let Some((id, target, command)) = deferred {
             let result =
                 self.dispatch_with_focus_guard(&UiEvent::Edit(command), Some(target), Some(id));
             component_consumed |= result.consumed;
-            ctx.actions.extend(result.application_actions);
-            ctx.clipboard.extend(result.clipboard_commands);
+            effects.actions.extend(result.application_actions);
+            effects.clipboard.extend(result.clipboard_commands);
             for id in result.closed_overlays {
-                if !closed_overlays.contains(&id) {
-                    closed_overlays.push(id);
+                if !effects.closed.contains(&id) {
+                    effects.closed.push(id);
                 }
             }
         }
-        self.outcome(
-            runtime_consumed || component_consumed,
-            closed_overlays,
-            ctx.actions,
-            ctx.clipboard,
-        )
-    }
-
-    pub(super) fn preprocess(&mut self, event: &UiEvent) -> (Vec<OverlayId>, bool) {
-        if self.pointer_barrier.consume(event) {
-            return (Vec::new(), true);
-        }
-        let mut closed = Vec::new();
-        let mut consumed = false;
-
-        match event {
-            UiEvent::Window(WindowEvent::Unfocused) => {
-                self.focus.blur_all();
-                self.pointer_capture = None;
-                self.ime.clear();
-                self.ime_candidate_area = None;
-                let overlays = std::mem::take(&mut self.overlays);
-                let mut retained = Vec::with_capacity(overlays.len());
-                for overlay in overlays {
-                    if overlay.close_on_window_blur {
-                        self.exit_overlay_focus_trap(&overlay);
-                        closed.push(overlay.id);
-                    } else {
-                        retained.push(overlay);
-                    }
-                }
-                self.overlays = retained;
-                if !closed.is_empty() {
-                    self.redraw_requested = true;
-                }
-            }
-            UiEvent::Window(WindowEvent::ScaleFactorChanged { scale_factor }) => {
-                self.scale_factor = scale_factor.max(0.1);
-                self.redraw_requested = true;
-            }
-            UiEvent::Keyboard(keyboard)
-                if keyboard.event_type == KeyboardEventType::Down
-                    && keyboard.key == KeyCode::Tab
-                    && !keyboard.ctrl
-                    && !keyboard.meta
-                    && !keyboard.alt
-                    && (keyboard.shift || !self.root.handles_tab_navigation()) =>
-            {
-                if let Some(index) = self.overlays.iter().rposition(|item| item.close_on_tab) {
-                    let overlay = self.overlays.remove(index);
-                    self.exit_overlay_focus_trap(&overlay);
-                    closed.push(overlay.id);
-                }
-                if keyboard.shift {
-                    self.focus.focus_previous();
-                } else {
-                    self.focus.focus_next();
-                }
-                self.redraw_requested = true;
-                consumed = true;
-            }
-            UiEvent::Keyboard(keyboard)
-                if keyboard.event_type == KeyboardEventType::Down
-                    && keyboard.key == KeyCode::Escape =>
-            {
-                if let Some(index) = self.overlays.iter().rposition(|item| item.close_on_escape) {
-                    let overlay = self.overlays.remove(index);
-                    self.exit_overlay_focus_trap(&overlay);
-                    closed.push(overlay.id);
-                    self.redraw_requested = true;
-                    consumed = true;
-                }
-            }
-            _ => {}
-        }
-
-        if let Some(point) = event.pointer_position()
-            && event.pointer_phase() == Some(PointerPhase::Down)
-        {
-            let mut overlay_order = self
-                .overlays
-                .iter()
-                .enumerate()
-                .map(|(index, overlay)| (overlay.z_index, index, overlay.id))
-                .collect::<Vec<_>>();
-            overlay_order.sort_by_key(|(z_index, index, _)| (*z_index, *index));
-
-            for (_, _, id) in overlay_order.into_iter().rev() {
-                let Some(index) = self.overlays.iter().position(|overlay| overlay.id == id) else {
-                    continue;
-                };
-                let outside = !contains(self.overlays[index].bounds, point);
-                if !outside {
-                    if self.pointer_capture == Some(self.overlays[index].owner) {
-                        continue;
-                    }
-                    // 命中的阻挡型遮罩应阻断向下层事件传播，避免穿透。
-                    if self.overlays[index].blocks_input_below {
-                        let owner = self.overlays[index].owner;
-                        super::super::dispatch::observe_consumed_overlay_down(
-                            self.root.as_mut(),
-                            owner,
-                            event,
-                        );
-                        consumed = true;
-                        break;
-                    }
-                    continue;
-                }
-                if self.overlays[index].close_on_outside_click {
-                    let overlay = self.overlays.remove(index);
-                    self.exit_overlay_focus_trap(&overlay);
-                    closed.push(overlay.id);
-                    self.redraw_requested = true;
-                    if overlay.blocks_input_below {
-                        consumed = true;
-                        break;
-                    }
-                } else if self.overlays[index].blocks_input_below {
-                    // 命中阻挡型且不关闭的遮罩时同样应阻断穿透。
-                    consumed = true;
-                    break;
-                }
-            }
-        }
-        if consumed && !closed.is_empty() && event.is_pointer_event(PointerPhase::Down) {
-            self.pointer_barrier.begin(event);
-        }
-        (closed, consumed)
+        self.outcome(component_consumed, effects)
     }
 }

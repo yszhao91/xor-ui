@@ -46,36 +46,30 @@ impl Table {
         };
         let page_size = pagination.page_size.max(1);
         let current = pagination.current.max(1);
-        let start = ((current - 1) * page_size).min(self.rows.len());
-        let end = (start + page_size).min(self.rows.len());
+        let start = (current - 1).saturating_mul(page_size).min(self.rows.len());
+        let end = start.saturating_add(page_size).min(self.rows.len());
         start..end
     }
 
-    pub(super) fn visible_rows(&self) -> Vec<(usize, &TableRow)> {
-        self.visible_range()
-            .filter_map(|index| self.rows.get(index).map(|row| (index, row)))
-            .collect()
-    }
-
-    pub(super) fn row_count_for_height(&self) -> usize {
-        if self.rows.is_empty() {
-            return 0;
+    /// 当前页内的垂直距离（DIP）。无展开项时不查整页，展开行只占一段附加高度。
+    pub(super) fn rows_height(&self, range: std::ops::Range<usize>) -> f32 {
+        let base = range.len() as f32 * self.row_height();
+        if self.expandable.expanded_keys.is_empty() {
+            return base;
         }
-        self.visible_range().len()
+        let expanded = self.rows[range]
+            .iter()
+            .filter(|row| row.expand_content.is_some() && self.is_expanded(row))
+            .count();
+        base + expanded as f32 * self.expanded_height()
     }
 
     pub(super) fn content_height(&self) -> f32 {
         if self.rows.is_empty() {
-            return EMPTY_HEIGHT;
+            EMPTY_HEIGHT
+        } else {
+            self.rows_height(self.visible_range())
         }
-
-        let mut height = self.row_count_for_height() as f32 * self.row_height();
-        for (_, row) in self.visible_rows() {
-            if self.is_expanded(row) && row.expand_content.is_some() {
-                height += self.expanded_height();
-            }
-        }
-        height
     }
 
     pub(super) fn footer_height(&self) -> f32 {
@@ -142,26 +136,42 @@ impl Table {
             .collect()
     }
 
-    pub(super) fn row_layouts(&self) -> Vec<RowLayout> {
-        let mut y = self.header_height() - self.scroll_offset;
-        let mut layouts = Vec::new();
-        for (row_index, row) in self.visible_rows() {
-            let row_rect = Rect::new(0.0, y, self.width, self.row_height());
-            y += self.row_height();
-            let expanded_rect = if self.is_expanded(row) && row.expand_content.is_some() {
-                let rect = Rect::new(0.0, y, self.width, self.expanded_height());
-                y += self.expanded_height();
-                Some(rect)
-            } else {
-                None
-            };
-            layouts.push(RowLayout {
-                row_index,
-                row_rect,
-                expanded_rect,
-            });
+    /// 绘制、命中、展开共用正文视口。等高行直接定位，变高行扫描到窗口末尾即停。
+    /// 边界接触的行也保留，延续 Rect::contains 的边界语义。
+    pub(super) fn row_layouts(&self) -> impl Iterator<Item = RowLayout> + '_ {
+        let body = self.body_rect();
+        let mut range = self.visible_range();
+        let mut y = body.y - self.scroll_offset;
+        let h = self.row_height();
+        if self.expandable.expanded_keys.is_empty() {
+            let skip = ((self.scroll_offset / h) as usize)
+                .saturating_sub(1)
+                .min(range.len());
+            range.start += skip;
+            y += skip as f32 * h;
         }
-        layouts
+        std::iter::from_fn(move || {
+            while body.height > 0. && y <= body.bottom() {
+                let row_index = range.next()?;
+                let row = &self.rows[row_index];
+                let row_rect = Rect::new(0., y, body.width, h);
+                y += h;
+                let expanded_rect =
+                    (row.expand_content.is_some() && self.is_expanded(row)).then(|| {
+                        let rect = Rect::new(0., y, body.width, self.expanded_height());
+                        y += rect.height;
+                        rect
+                    });
+                if y >= body.y {
+                    return Some(RowLayout {
+                        row_index,
+                        row_rect,
+                        expanded_rect,
+                    });
+                }
+            }
+            None
+        })
     }
 
     pub(super) fn page_count(&self) -> usize {
@@ -205,7 +215,6 @@ impl Table {
             return None;
         }
         self.row_layouts()
-            .into_iter()
             .find(|layout| layout.row_rect.contains(point))
             .map(|layout| layout.row_index)
     }
@@ -233,7 +242,7 @@ impl Table {
         if !self.body_rect().contains(point) {
             return None;
         }
-        self.row_layouts().into_iter().find_map(|layout| {
+        self.row_layouts().find_map(|layout| {
             let row = self.rows.get(layout.row_index)?;
             if row.expand_content.is_some()
                 && self.expand_rect_for_row(layout.row_rect).contains(point)

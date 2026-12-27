@@ -178,26 +178,40 @@ fn pagination_buttons_change_page() {
 
 #[test]
 fn keyboard_navigation_selects_hovered_row() {
-    let mut table = table();
-
-    assert_eq!(
-        Component::handle_event(
-            &mut table,
-            &mut crate::core::EventCtx::default(),
-            &UiEvent::key_down(KeyCode::Down)
-        ),
-        EventPropagation::Stop
+    let mut rt = crate::UiRuntime::new(table());
+    assert!(
+        !rt.dispatch_event(&UiEvent::key_down(KeyCode::Down))
+            .consumed
     );
-    assert_eq!(table.hovered_row_key(), Some("player"));
-    assert_eq!(
-        Component::handle_event(
-            &mut table,
-            &mut crate::core::EventCtx::default(),
-            &UiEvent::key_down(KeyCode::Space)
-        ),
-        EventPropagation::Stop
+    assert!(
+        rt.dispatch_event(&UiEvent::key_down(KeyCode::Tab))
+            .focused
+            .is_some()
     );
-    assert_eq!(table.selected_keys(), &["player".to_string()]);
+    assert!(
+        rt.dispatch_event(&UiEvent::key_down(KeyCode::Down))
+            .consumed
+    );
+    assert_eq!(
+        rt.root_mut()
+            .as_any_mut()
+            .downcast_mut::<Table>()
+            .unwrap()
+            .hovered_row_key(),
+        Some("player")
+    );
+    assert!(
+        rt.dispatch_event(&UiEvent::key_down(KeyCode::Space))
+            .consumed
+    );
+    assert_eq!(
+        rt.root_mut()
+            .as_any_mut()
+            .downcast_mut::<Table>()
+            .unwrap()
+            .selected_keys(),
+        &["player".to_string()]
+    );
 }
 
 #[test]
@@ -212,5 +226,44 @@ fn empty_table_renders_empty_surface() {
             .debug_fill_rects()
             .iter()
             .any(|fill| fill.rect.height >= EMPTY_HEIGHT)
+    );
+}
+
+#[test]
+fn long_table_materializes_only_the_view_and_hits_the_same_rows() {
+    let mut t = Table::new(TableConfig::new([]))
+        .rows((0..10000).map(|i| TableRow::new(i.to_string())))
+        .height(344.);
+    for first in [0, 4321, 9992] {
+        t.scroll_offset = first as f32 * t.row_height() + 0.5;
+        assert!(t.row_layouts().count() <= 9);
+        assert_eq!(
+            t.row_at(Point::new(10., t.header_height() + 1.)),
+            Some(first)
+        );
+        assert_eq!(
+            t.row_at(Point::new(10., t.header_height() + t.row_height() + 3.)),
+            Some(first + 1)
+        );
+    }
+    t.pagination = Some(TablePagination::new(100).current(2));
+    t.scroll_offset = t.row_height();
+    assert_eq!(t.row_at(Point::new(10., t.header_height() + 1.)), Some(101));
+    t.pagination = Some(TablePagination::new(usize::MAX).current(usize::MAX));
+    assert!(t.visible_range().is_empty());
+}
+
+#[test]
+fn partially_visible_expansion_is_painted_but_not_a_row_hit() {
+    let mut t = table().height(100.);
+    t.toggle_expanded(0);
+    t.scroll_offset = t.row_height() + 5.;
+    let first = t.row_layouts().next().unwrap();
+    assert_eq!(first.row_index, 0);
+    assert!(first.expanded_rect.is_some());
+    assert_eq!(t.row_at(Point::new(8., t.header_height() + 1.)), None);
+    assert_eq!(
+        t.row_at(Point::new(8., t.header_height() + t.expanded_height())),
+        Some(1)
     );
 }

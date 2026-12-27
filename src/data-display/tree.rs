@@ -26,6 +26,7 @@ mod component;
 mod config;
 pub use config::TreeConfig;
 mod inline_geometry;
+mod keyboard;
 #[path = "tree/render_helpers.rs"]
 mod render_helpers;
 #[path = "tree/scrollbar.rs"]
@@ -52,7 +53,9 @@ pub struct Tree {
     primary_selected_key: Option<String>,
     checked_keys: Arc<HashSet<String>>,
     hovered_key: Option<String>,
+    press_handled: bool,
     scroll_row: usize,
+    focus: super::collection_navigation::CollectionFocus,
     scrollbar: super::collection_scroll::CollectionScrollbar,
 }
 
@@ -72,7 +75,9 @@ impl Default for Tree {
             primary_selected_key: None,
             checked_keys: Arc::default(),
             hovered_key: None,
+            press_handled: false,
             scroll_row: 0,
+            focus: Default::default(),
             scrollbar: Default::default(),
         }
     }
@@ -101,7 +106,9 @@ impl Tree {
             primary_selected_key: None,
             checked_keys: Arc::default(),
             hovered_key: None,
+            press_handled: false,
             scroll_row: 0,
+            focus: Default::default(),
             scrollbar: Default::default(),
         }
     }

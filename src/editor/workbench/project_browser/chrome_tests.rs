@@ -145,3 +145,43 @@ fn keyboard_menu_clears_explorer_tooltip_and_pointer_can_restore_it() {
 
 #[path = "chrome_tests/creation_cancel.rs"]
 mod creation_cancel;
+
+// 仅测试编译。像素回归与交互回归共用工作台布局，禁止在渲染层重建另一棵 Dock。
+impl EditorWorkbench {
+    /// 从已布局的真实面板返回根标题及新建文件操作的点击位置，单位 DIP。
+    pub(crate) fn explorer_capture_targets(&self) -> (Point, Point) {
+        let content = panel(self);
+        let header = self.read_state(|s| chrome::sections(content, &s.project_browser.chrome)[0].0);
+        let create = chrome::actions(header)
+            .into_iter()
+            .find(|(_, key, _, _)| *key == "project/new_file")
+            .expect("需要新建文件操作")
+            .0;
+        (
+            Point::new(header.x + 40., header.y + header.height * 0.5),
+            Point::new(
+                create.x + create.width * 0.5,
+                create.y + create.height * 0.5,
+            ),
+        )
+    }
+
+    pub(crate) fn explorer_new_file_hovered(&self) -> bool {
+        self.read_state(|s| {
+            s.project_browser.chrome.hovered == Some(chrome::ChromeHit::Action("project/new_file"))
+        })
+    }
+
+    pub(crate) fn explorer_root_collapsed(&self) -> bool {
+        self.read_state(|s| s.project_browser.chrome.root_collapsed)
+    }
+
+    pub(crate) fn explorer_creating_file(&self) -> bool {
+        self.read_state(|s| {
+            s.project_browser
+                .inline
+                .as_ref()
+                .is_some_and(|e| e.action == "project/new_file")
+        })
+    }
+}

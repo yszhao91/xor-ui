@@ -142,3 +142,40 @@ fn huge_viewport_never_materializes_more_than_two_hundred_rows() {
     assert_eq!(tree.materialized_row_count(), 200);
     assert_eq!(tree.visible_nodes().len(), 200);
 }
+
+#[test]
+fn switcher_one_gesture_changes_once_then_navigates_expanded_rows() {
+    use crate::{KeyCode, UiRuntime};
+    for up in [false, true] {
+        let mut tree = Tree::new(
+            TreeConfig::new(),
+            vec![
+                TreeNode::new("root", "Root").with_children(vec![TreeNode::new("child", "Child")]),
+            ],
+        );
+        tree.update_transform(&Transform2D::identity());
+        let mut rt = UiRuntime::new(tree);
+        let point = Point::new(12., 14.);
+        assert!(rt.dispatch_event(&UiEvent::pointer_down(point)).consumed);
+        if up {
+            rt.dispatch_event(&UiEvent::pointer_up(point));
+        }
+        assert!(rt.dispatch_event(&UiEvent::pointer_click(point)).consumed);
+        assert!(
+            rt.root_mut()
+                .as_any_mut()
+                .downcast_mut::<Tree>()
+                .unwrap()
+                .is_expanded("root")
+        );
+        assert!(rt.dispatch_event(&UiEvent::key_down(KeyCode::End)).consumed);
+        assert_eq!(
+            rt.root_mut()
+                .as_any_mut()
+                .downcast_mut::<Tree>()
+                .unwrap()
+                .selected_key(),
+            Some("child")
+        );
+    }
+}

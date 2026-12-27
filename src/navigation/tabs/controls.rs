@@ -1,29 +1,21 @@
-//! 溢出导航、附加内容、添加按钮与纵向标签绘制。
+//! 溢出导航、附加内容与添加按钮绘制。
 use super::*;
 
 impl Tabs {
     pub(super) fn render_overflow_controls(
         &self,
         ctx: &mut UIRenderContext,
-        metrics: HorizontalOverflowMetrics,
+        metrics: &geometry::TabLayout,
     ) {
-        if !metrics.overflow {
+        let Some((left_control, right_control)) = metrics.arrows else {
             return;
-        }
+        };
 
         let can_scroll_left = self.scroll_offset < -0.5;
         let can_scroll_right = self.scroll_offset > metrics.min_scroll + 0.5;
         for (rect, icon, enabled) in [
-            (
-                metrics.left_control,
-                SemanticIcon::ChevronLeft,
-                can_scroll_left,
-            ),
-            (
-                metrics.right_control,
-                SemanticIcon::ChevronRight,
-                can_scroll_right,
-            ),
+            (left_control, SemanticIcon::ChevronLeft, can_scroll_left),
+            (right_control, SemanticIcon::ChevronRight, can_scroll_right),
         ] {
             ctx.fill_rounded_rect(
                 rect,
@@ -50,20 +42,14 @@ impl Tabs {
         }
 
         ctx.draw_line(
-            Point::new(metrics.left_control.right(), metrics.left_control.y + 8.0),
-            Point::new(
-                metrics.left_control.right(),
-                metrics.left_control.bottom() - 8.0,
-            ),
+            Point::new(left_control.right(), left_control.y + 8.0),
+            Point::new(left_control.right(), left_control.bottom() - 8.0),
             1.0,
             ctx.theme.colors.border_secondary,
         );
         ctx.draw_line(
-            Point::new(metrics.right_control.x, metrics.right_control.y + 8.0),
-            Point::new(
-                metrics.right_control.x,
-                metrics.right_control.bottom() - 8.0,
-            ),
+            Point::new(right_control.x, right_control.y + 8.0),
+            Point::new(right_control.x, right_control.bottom() - 8.0),
             1.0,
             ctx.theme.colors.border_secondary,
         );
@@ -161,31 +147,6 @@ impl Tabs {
             TextBaseline::Middle,
             text_color,
             14.0,
-        );
-    }
-
-    pub(super) fn render_vertical(&mut self, ctx: &mut UIRenderContext) {
-        // 简化的垂直渲染
-        let tab_bar_width = self.get_tab_bar_height();
-        let tab_bar_x = match self.config.tab_placement {
-            TabPlacement::Start => 0.0,
-            TabPlacement::End => self.size.0 - tab_bar_width,
-            _ => 0.0,
-        };
-
-        let bg_container = ctx.theme.colors.bg_container;
-
-        ctx.fill_rounded_rect(
-            Rect {
-                x: tab_bar_x,
-                y: 0.0,
-                width: tab_bar_width,
-                height: self.size.1,
-            },
-            tab_bar_width,
-            self.size.1,
-            0.0,
-            bg_container,
         );
     }
 }

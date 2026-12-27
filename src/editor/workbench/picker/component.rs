@@ -30,15 +30,12 @@ impl Component for WorkbenchPicker {
 
     fn reconcile_runtime_state(&mut self, ctx: &mut EventCtx) {
         let bounds = self.transform.local_rect_to_world(self.dialog_rect());
-        let disabled = self.items.is_empty();
-        if self
-            .overlay
-            .reconcile(ctx, &mut self.open, bounds, disabled)
-            == OverlayTransition::Closed
-        {
-            self.window.cancel_drag(ctx);
-            self.scrollbar.cancel(ctx);
-            self.search.focused = false;
+        let mounted = ctx.is_overlay_open(self.overlay.id());
+        if self.overlay.reconcile(ctx, &mut self.open, bounds, false) == OverlayTransition::Closed {
+            self.release(ctx);
+        }
+        if self.open && !mounted {
+            ctx.request_focus(self.search.id());
         }
         if self.open && ctx.captured_pointer().is_none() {
             ctx.capture_pointer(self.window.capture_id());
@@ -54,7 +51,9 @@ impl Component for WorkbenchPicker {
     }
 
     fn visit_children_mut(&mut self, visitor: &mut dyn FnMut(&mut dyn Component)) {
-        visitor(&mut self.search);
+        if self.open {
+            visitor(&mut self.search);
+        }
     }
 
     fn render_content(&mut self, ctx: &mut UIRenderContext) {
@@ -69,17 +68,15 @@ impl Component for WorkbenchPicker {
 
     fn handle_event(&mut self, ctx: &mut EventCtx, event: &UiEvent) -> EventPropagation {
         if self.overlay.synchronize(ctx, &mut self.open) == OverlayTransition::Closed {
-            self.window.cancel_drag(ctx);
-            self.scrollbar.cancel(ctx);
-            self.search.focused = false;
+            self.release(ctx);
         }
         if !self.open {
             return EventPropagation::Continue;
         }
+        if event.is_primary_pointer_event(crate::PointerPhase::Down) {
+            ctx.request_focus(self.search.id());
+        }
         if self.scroll_event(ctx, event) {
-            if event.is_primary_pointer_event(crate::PointerPhase::Down) {
-                ctx.request_focus(self.search.id());
-            }
             return EventPropagation::Stop;
         }
         if event.is_key_down(KeyCode::Escape) {

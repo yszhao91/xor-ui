@@ -92,3 +92,24 @@ fn empty_list_renders_empty_state_surface() {
     assert!(!ctx.shape_renderer.debug_fill_rects().is_empty());
     assert_eq!(list.local_bounds().height, EMPTY_HEIGHT);
 }
+
+#[test]
+fn focus_navigation_skips_disabled_rows_and_scrolls_to_selection() {
+    use crate::{KeyCode, UiEvent, UiRuntime};
+    let mut rt = UiRuntime::new(sample_list().height(56.));
+    assert!(
+        !rt.dispatch_event(&UiEvent::key_down(KeyCode::Down))
+            .consumed
+    );
+    rt.dispatch_event(&UiEvent::key_down(KeyCode::Tab));
+    for (key, expected) in [
+        (KeyCode::End, "camera"),
+        (KeyCode::Down, "camera"),
+        (KeyCode::Up, "player"),
+    ] {
+        assert!(rt.dispatch_event(&UiEvent::key_down(key)).consumed);
+        let list = rt.root_mut().as_any_mut().downcast_mut::<List>().unwrap();
+        assert_eq!(list.selected_key(), Some(expected));
+        assert_eq!(list.scroll_offset > 0., expected == "camera");
+    }
+}

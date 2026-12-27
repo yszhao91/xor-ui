@@ -1,22 +1,12 @@
 //! 实际工作台/设置组件的GPU像素；夹具目录与对话不代表原生领域验收。
 use super::{UIRenderContext, draw};
 use crate::{
-    Component, DockLayout, EditorSettingsWindow, EditorWorkbench, EditorWorkbenchProfile, Point,
-    Rect, Transform2D, UiEvent, UiRuntime,
+    Component, EditorSettingsWindow, EditorWorkbench, EditorWorkbenchProfile, Point, Transform2D,
+    UiEvent, UiRuntime,
 };
 use std::{path::Path, sync::Arc};
 fn root(runtime: &mut UiRuntime) -> &mut EditorWorkbench {
     runtime.root_mut().as_any_mut().downcast_mut().unwrap()
-}
-fn panel(view: &EditorWorkbench, key: &str, width: f32, height: f32) -> Rect {
-    // 同一真实Dock树；也允许查询组内未激活的功能Tab。
-    let mut dock = DockLayout::new(Rect::new(48., 35., width - 48., height - 57.));
-    dock.root = view.dock_layout_snapshot();
-    dock.layout();
-    let id = dock
-        .panel_for_tab(key)
-        .unwrap_or_else(|| panic!("实际面板缺席：{key}"));
-    dock.panel_rect(&id).expect("真实树布局应有面板几何")
 }
 fn click(runtime: &mut UiRuntime, point: Point) {
     runtime.dispatch_event(&UiEvent::pointer_down(point));
@@ -29,15 +19,17 @@ fn save(
     ctx: &UIRenderContext,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
-) {
+) -> Vec<u8> {
+    let pixels = draw::capture(device, queue, ctx);
     image::save_buffer(
         Path::new(output).join(name),
-        &draw::capture(device, queue, ctx),
+        &pixels,
         ctx.width,
         ctx.height,
         image::ColorType::Rgba8,
     )
     .unwrap();
+    pixels
 }
 pub(super) fn capture(
     output: &str,
@@ -130,13 +122,13 @@ pub(super) fn capture(
             model_label: "未配置模型".into(),
             ..Default::default()
         });
-        let explorer = panel(&view, "explorer", 1440., 900.);
-        let header = Point::new(
-            explorer.right() - 80.,
-            explorer.y + crate::core::dock::DOCK_TAB_BAR_HEIGHT + 11.,
-        );
+        let (header, new_file) = view.explorer_capture_targets();
         let mut runtime = UiRuntime::new(view);
-        runtime.dispatch_event(&UiEvent::pointer_move(header));
+        runtime.dispatch_event(&UiEvent::pointer_move(new_file));
+        assert!(
+            root(&mut runtime).explorer_new_file_hovered(),
+            "{name} 未命中新建文件"
+        );
         let mut ctx = UIRenderContext::new_with_scale_factor(
             (1440.0 * scale) as u32,
             (900.0 * scale) as u32,
@@ -147,7 +139,7 @@ pub(super) fn capture(
         )
         .unwrap();
         runtime.render(&mut ctx);
-        save(
+        let hover = save(
             output,
             &format!("vscode-workbench-hover-{name}.png"),
             &ctx,
@@ -169,27 +161,42 @@ pub(super) fn capture(
         for _ in 0..2 {
             runtime.dispatch_event(&UiEvent::key_down(crate::KeyCode::Escape));
         }
-        click(&mut runtime, Point::new(explorer.x + 45., header.y));
+        click(&mut runtime, header);
+        assert!(
+            root(&mut runtime).explorer_root_collapsed(),
+            "{name} 根目录未折叠"
+        );
         ctx.clear();
         runtime.render(&mut ctx);
-        save(
+        let collapsed = save(
             output,
             &format!("vscode-workbench-collapsed-{name}.png"),
             &ctx,
             device,
             queue,
         );
-        click(&mut runtime, Point::new(explorer.x + 45., header.y));
-        let new_file = Point::new(explorer.right() - 80., header.y);
+        assert!(collapsed != hover, "{name} 折叠不能与悬停画面完全相同");
+        click(&mut runtime, header);
+        assert!(!root(&mut runtime).explorer_root_collapsed());
+        let (_, new_file) = root(&mut runtime).explorer_capture_targets();
+        runtime.dispatch_event(&UiEvent::pointer_move(new_file));
         click(&mut runtime, new_file);
+        assert!(
+            root(&mut runtime).explorer_creating_file(),
+            "{name} 未进入行内命名"
+        );
         ctx.clear();
         runtime.render(&mut ctx);
-        save(
+        let inline = save(
             output,
             &format!("vscode-workbench-inline-{name}.png"),
             &ctx,
             device,
             queue,
+        );
+        assert!(
+            inline != hover && inline != collapsed,
+            "{name} 必须实际画出新建输入框"
         );
         let _ = root(&mut runtime).take_host_commands();
     }

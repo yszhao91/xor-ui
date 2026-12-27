@@ -1,4 +1,5 @@
 //! Table 组件契约与输入。
+use super::super::collection_navigation as navigation;
 use super::*;
 impl Component for Table {
     impl_component_layout_props!();
@@ -13,6 +14,10 @@ impl Component for Table {
 
     fn transform_mut(&mut self) -> &mut ComponentTransform {
         &mut self.transform
+    }
+
+    fn focus_registration(&self) -> Option<crate::FocusRegistration> {
+        (!self.visible_range().is_empty()).then(|| crate::FocusRegistration::new(self.scrollbar.id))
     }
 
     fn pointer_capture_registration(&self) -> Option<crate::core::ComponentId> {
@@ -35,12 +40,14 @@ impl Component for Table {
         self.render_table(ctx);
         ctx.pop_clip();
         super::super::collection_scroll::CollectionScrollbar::paint(ctx, self.scrollbar_metrics());
+        self.focus.paint(ctx, self.local_bounds());
     }
     fn handle_event(
         &mut self,
         ctx: &mut crate::core::EventCtx,
         event: &UiEvent,
     ) -> EventPropagation {
+        self.focus.update(ctx, self.scrollbar.id, event);
         if self.scroll_event(ctx, event) {
             self.pressed_row_key = None;
             return EventPropagation::Stop;
@@ -51,10 +58,14 @@ impl Component for Table {
                     self.hovered_row_key = None;
                     return EventPropagation::Continue;
                 };
-                self.hovered_row_key = self
+                let hovered = self
                     .row_at(point)
                     .and_then(|index| self.rows.get(index))
                     .map(|row| row.key.clone());
+                if hovered != self.hovered_row_key {
+                    self.hovered_row_key = hovered;
+                    ctx.request_redraw();
+                }
                 if self.local_bounds().contains(point) {
                     EventPropagation::Stop
                 } else {
@@ -65,6 +76,10 @@ impl Component for Table {
                 let Some(point) = self.event_point(event) else {
                     return EventPropagation::Continue;
                 };
+                if self.local_bounds().contains(point) && self.focus_registration().is_some() {
+                    ctx.request_focus(self.scrollbar.id);
+                    ctx.request_redraw();
+                }
                 self.pressed_row_key = self
                     .row_at(point)
                     .and_then(|index| self.rows.get(index))
@@ -89,6 +104,7 @@ impl Component for Table {
                     return EventPropagation::Continue;
                 }
 
+                ctx.request_redraw();
                 if self.handle_pagination_click(point) {
                     self.pressed_row_key = None;
                     return EventPropagation::Stop;
@@ -113,25 +129,37 @@ impl Component for Table {
                 EventPropagation::Stop
             }
             Some(PointerPhase::Leave) => {
-                self.hovered_row_key = None;
+                if self.hovered_row_key.take().is_some() || self.pressed_row_key.is_some() {
+                    ctx.request_redraw();
+                }
                 self.pressed_row_key = None;
                 EventPropagation::Continue
             }
-            _ => match event {
-                _ if event.is_key_down(KeyCode::Down) => self.move_hover(1),
-                _ if event.is_key_down(KeyCode::Up) => self.move_hover(-1),
-                _ if event.is_key_down(KeyCode::Enter) || event.is_key_down(KeyCode::Space) => {
+            _ => match navigation::key(ctx, self.scrollbar.id, event) {
+                Some(key @ (KeyCode::Down | KeyCode::Up | KeyCode::Home | KeyCode::End)) => {
+                    let result = self.move_hover(key);
+                    if result == EventPropagation::Stop {
+                        ctx.request_redraw();
+                    }
+                    result
+                }
+                Some(KeyCode::Enter | KeyCode::Space) => {
                     let Some(key) = self.hovered_row_key.clone() else {
                         return EventPropagation::Continue;
                     };
-                    if let Some(index) = self.rows.iter().position(|row| row.key == key) {
+                    if let Some(index) = self
+                        .visible_range()
+                        .find(|i| self.rows[*i].key == key && !self.rows[*i].disabled)
+                    {
+                        ctx.request_redraw();
                         self.toggle_selection(index);
                         EventPropagation::Stop
                     } else {
                         EventPropagation::Continue
                     }
                 }
-                _ if event.is_key_down(KeyCode::Escape) => {
+                Some(KeyCode::Escape) => {
+                    ctx.request_redraw();
                     self.hovered_row_key = None;
                     self.pressed_row_key = None;
                     EventPropagation::Continue

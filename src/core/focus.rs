@@ -6,7 +6,7 @@
 //! - 焦点事件分发
 //! - 焦点陷阱（Modal 等）
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 use uuid::Uuid;
 
 /// 组件 ID 类型
@@ -22,7 +22,7 @@ pub struct FocusManager {
     focus_order: Vec<ComponentId>,
 
     /// 组件是否可聚焦的映射
-    focusable_map: HashMap<ComponentId, bool>,
+    focusable: HashSet<ComponentId>,
 
     /// 焦点历史（用于恢复焦点）
     focus_history: Vec<ComponentId>,
@@ -50,7 +50,7 @@ impl FocusManager {
         Self {
             focused: None,
             focus_order: Vec::new(),
-            focusable_map: HashMap::new(),
+            focusable: HashSet::new(),
             focus_history: Vec::new(),
             focus_trap_stack: Vec::new(),
         }
@@ -92,131 +92,40 @@ impl FocusManager {
         self.focused = None;
     }
 
-    /// 切换到下一个可聚焦组件（Tab 键）
+    /// Tab 和 Shift+Tab 共享唯一的顺序，模态内只借用最内层列表。
     pub fn focus_next(&mut self) -> bool {
-        if self.focus_order.is_empty() {
-            return false;
-        }
-
-        // 如果在焦点陷阱内，只在陷阱内循环
-        if !self.focus_trap_stack.is_empty() {
-            // 克隆陷阱数据以避免借用冲突
-            let trap_components = self.focus_trap_stack.last().unwrap().components.clone();
-            return self.focus_next_in_components(&trap_components);
-        }
-
-        // 获取当前焦点在顺序中的位置
-        let current_index = if let Some(focused) = self.focused {
-            self.focus_order.iter().position(|&id| id == focused)
-        } else {
-            None
-        };
-
-        // 找到下一个可聚焦的组件
-        let start_index = current_index.map(|i| i + 1).unwrap_or(0);
-        for i in 0..self.focus_order.len() {
-            let index = (start_index + i) % self.focus_order.len();
-            let id = self.focus_order[index];
-            if self.is_focusable(id) {
-                return self.focus(id);
-            }
-        }
-
-        false
+        self.advance(false)
     }
 
-    /// 切换到上一个可聚焦组件（Shift+Tab 键）
+    /// 反向循环。在尚未获得焦点时从末尾开始。
     pub fn focus_previous(&mut self) -> bool {
-        if self.focus_order.is_empty() {
-            return false;
-        }
-
-        // 如果在焦点陷阱内，只在陷阱内循环
-        if !self.focus_trap_stack.is_empty() {
-            // 克隆陷阱数据以避免借用冲突
-            let trap_components = self.focus_trap_stack.last().unwrap().components.clone();
-            return self.focus_previous_in_components(&trap_components);
-        }
-
-        // 获取当前焦点在顺序中的位置
-        let current_index = if let Some(focused) = self.focused {
-            self.focus_order.iter().position(|&id| id == focused)
-        } else {
-            None
-        };
-
-        // 找到上一个可聚焦的组件
-        let start_index = current_index.unwrap_or(0);
-        for i in 0..self.focus_order.len() {
-            let index = if start_index > i {
-                start_index - i - 1
-            } else {
-                self.focus_order.len() + start_index - i - 1
-            };
-            let id = self.focus_order[index];
-            if self.is_focusable(id) {
-                return self.focus(id);
-            }
-        }
-
-        false
+        self.advance(true)
     }
 
-    /// 在指定组件列表中切换到下一个
-    fn focus_next_in_components(&mut self, components: &[ComponentId]) -> bool {
-        if components.is_empty() {
-            return false;
-        }
-
-        let current_index = if let Some(focused) = self.focused {
-            components.iter().position(|&id| id == focused)
+    fn advance(&mut self, reverse: bool) -> bool {
+        let order = self
+            .focus_trap_stack
+            .last()
+            .map_or(self.focus_order.as_slice(), |trap| {
+                trap.components.as_slice()
+            });
+        let current = self
+            .focused
+            .and_then(|id| order.iter().position(|item| *item == id));
+        let start = current.map_or(0, |i| if reverse { i } else { i + 1 });
+        let (before, after) = order.split_at(start);
+        let mut sequence = after.iter().chain(before);
+        let next = if reverse {
+            sequence.rev().find(|id| self.is_focusable(**id))
         } else {
-            None
+            sequence.find(|id| self.is_focusable(**id))
         };
-
-        let start_index = current_index.map(|i| i + 1).unwrap_or(0);
-        for i in 0..components.len() {
-            let index = (start_index + i) % components.len();
-            let id = components[index];
-            if self.is_focusable(id) {
-                return self.focus(id);
-            }
-        }
-
-        false
-    }
-
-    /// 在指定组件列表中切换到上一个
-    fn focus_previous_in_components(&mut self, components: &[ComponentId]) -> bool {
-        if components.is_empty() {
-            return false;
-        }
-
-        let current_index = if let Some(focused) = self.focused {
-            components.iter().position(|&id| id == focused)
-        } else {
-            None
-        };
-
-        let start_index = current_index.unwrap_or(0);
-        for i in 0..components.len() {
-            let index = if start_index > i {
-                start_index - i - 1
-            } else {
-                components.len() + start_index - i - 1
-            };
-            let id = components[index];
-            if self.is_focusable(id) {
-                return self.focus(id);
-            }
-        }
-
-        false
+        next.copied().is_some_and(|id| self.focus(id))
     }
 
     /// 检查组件是否可聚焦
     pub fn is_focusable(&self, id: ComponentId) -> bool {
-        self.focusable_map.get(&id).copied().unwrap_or(false)
+        self.focusable.contains(&id)
     }
 
     /// 添加组件到焦点顺序
@@ -232,34 +141,35 @@ impl FocusManager {
         }
 
         // 标记为可聚焦
-        self.focusable_map.insert(id, true);
+        self.focusable.insert(id);
     }
 
     pub(crate) fn synchronize_focus_order(
         &mut self,
         registrations: &[(ComponentId, Option<usize>)],
     ) {
-        let mut order = Vec::with_capacity(registrations.len());
-        for (id, index) in registrations {
-            order.retain(|candidate| candidate != id);
-            if let Some(index) = index {
-                order.insert((*index).min(order.len()), *id);
-            } else {
-                order.push(*id);
+        // 默认树序未变时只顺序比较，不重建集合。显式插入和重复身份保留原逐项语义。
+        if registrations.len() == self.focus_order.len()
+            && registrations
+                .iter()
+                .zip(&self.focus_order)
+                .all(|((id, index), old)| index.is_none() && id == old)
+        {
+            return;
+        }
+        self.focus_order.clear();
+        self.focusable.clear();
+        for &(id, index) in registrations {
+            if !self.focusable.insert(id) {
+                self.focus_order.retain(|old| *old != id);
+            }
+            match index {
+                Some(i) => self.focus_order.insert(i.min(self.focus_order.len()), id),
+                None => self.focus_order.push(id),
             }
         }
-
-        self.focus_order = order;
-        self.focusable_map
-            .retain(|id, _| self.focus_order.contains(id));
-        for id in &self.focus_order {
-            self.focusable_map.insert(*id, true);
-        }
-        if self
-            .focused
-            .is_some_and(|id| !self.focus_order.contains(&id))
-        {
-            self.focused = None;
+        if self.focused.is_some_and(|id| !self.is_focusable(id)) {
+            self.blur_all();
         }
     }
 

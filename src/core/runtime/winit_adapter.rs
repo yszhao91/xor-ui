@@ -71,6 +71,9 @@ impl WinitEventAdapter {
         match event {
             WinitEvent::Focused(true) => Some(UiEvent::Window(WindowEvent::Focused)),
             WinitEvent::Focused(false) => {
+                // 系统可能在其它窗口结束预编辑或释放修饰键，不能等待原窗口收到对应事件。
+                self.modifiers = ModifiersState::default();
+                self.ime_composing = false;
                 self.pressed_pointer = None;
                 Some(UiEvent::Window(WindowEvent::Unfocused))
             }

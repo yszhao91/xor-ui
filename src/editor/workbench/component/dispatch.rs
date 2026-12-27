@@ -9,7 +9,9 @@ impl EditorWorkbench {
         self.reconcile_ai_action_hover(ctx, Some(event));
         self.revoke_menu_edit_source(ctx, event);
         if matches!(event, UiEvent::Focus(_) | UiEvent::Blur(_))
-            && (self.dispatch_runtime_input_lifecycle(ctx, event)
+            && (self.prompt_dialog.input_lifecycle(ctx, event)
+                || self.picker.input_lifecycle(ctx, event)
+                || self.dispatch_runtime_input_lifecycle(ctx, event)
                 || self.dispatch_text_document_event(ctx, event)
                 || self.dispatch_body_lifecycle(ctx, event)
                 || self.dispatch_toolbar_lifecycle(ctx, event))

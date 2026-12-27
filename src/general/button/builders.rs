@@ -25,6 +25,8 @@ impl Button {
             cached_text_width: None,
             cached_icon_width: None,
             cached_content_width: None,
+            loading_start: None,
+            loading_phase: 0.,
             state: ButtonState::Default,
             hovered: false,
             focused: false,

@@ -3,6 +3,7 @@ mod context;
 mod deferred_edit;
 mod native_focus;
 mod pointer_barrier;
+mod policy;
 mod suspension;
 
 use web_time::{Duration, Instant};
@@ -24,10 +25,20 @@ use super::dispatch::{
 };
 use super::overlay::{OverlayId, OverlaySpec};
 
+/// 一次同步或派发产生的全部宿主输出，按协调、事件、焦点回调的实际顺序收集。
+#[derive(Default)]
+struct Effects {
+    closed: Vec<OverlayId>,
+    actions: Vec<ApplicationAction>,
+    clipboard: Vec<ClipboardCommand>,
+}
+
 /// Owns the component tree and all application-global UI state.
 pub struct UiRuntime {
     root: Box<dyn Component>,
     focus: FocusManager,
+    /// 复用单次遍历的注册空间，每次同步仍从实际可见树收集。
+    registrations: Vec<(ComponentId, Option<usize>)>,
     pointer_capture: Option<ComponentId>,
     /// 覆盖层关闭时消费整个按压手势，防止释放/点击重新落入正文。
     pointer_barrier: pointer_barrier::PointerBarrier,
@@ -53,6 +64,7 @@ impl UiRuntime {
         Self {
             root,
             focus: FocusManager::new(),
+            registrations: Vec::new(),
             pointer_capture: None,
             pointer_barrier: pointer_barrier::PointerBarrier::default(),
             overlays: Vec::new(),
@@ -107,7 +119,7 @@ impl UiRuntime {
         self.elapsed = now.saturating_duration_since(self.started_at);
         self.last_tick = now;
         self.redraw_requested |= advance_component_animations(self.root.as_mut(), now);
-        self.outcome(false, Vec::new(), Vec::new(), Vec::new())
+        self.outcome(false, Effects::default())
     }
 
     /// 在没有平台输入事件时同步组件声明的延迟交互状态。
@@ -116,13 +128,10 @@ impl UiRuntime {
     /// 下一次输入前生效。该入口不伪造键盘或指针事件，也不会重复执行业务命令。
     pub fn synchronize(&mut self) -> RuntimeOutcome {
         let old_focus = self.focus.get_focused();
-        let mut closed_overlays = self.reconcile_component_state(Vec::new());
-        let new_focus = self.focus.get_focused();
-        if old_focus != new_focus {
-            self.ime.clear();
-            self.dispatch_focus_change(old_focus, new_focus, &mut closed_overlays, false);
-        }
-        self.outcome(false, closed_overlays, Vec::new(), Vec::new())
+        let mut effects = Effects::default();
+        self.reconcile_component_state(Vec::new(), &mut effects);
+        self.finish_focus_change(old_focus, &mut effects, false);
+        self.outcome(false, effects)
     }
 
     pub fn render(&mut self, ctx: &mut UIRenderContext) {
@@ -134,7 +143,11 @@ impl UiRuntime {
         self.redraw_requested = true;
     }
 
-    fn reconcile_component_state(&mut self, closed_overlays: Vec<OverlayId>) -> Vec<OverlayId> {
+    fn reconcile_component_state(
+        &mut self,
+        closed_overlays: Vec<OverlayId>,
+        effects: &mut Effects,
+    ) {
         let active_overlays = self.overlays.iter().map(|overlay| overlay.id).collect();
         let mut ctx = EventCtx::new(
             self.focus.get_focused(),
@@ -142,25 +155,20 @@ impl UiRuntime {
             active_overlays,
             closed_overlays,
         );
-        let mut focusables = Vec::new();
-        let mut pointer_targets = Vec::new();
+        self.registrations.clear();
+        let mut pending_capture = self.pointer_capture;
         reconcile_component(
             self.root.as_mut(),
             &mut ctx,
-            &mut focusables,
-            &mut pointer_targets,
+            &mut self.registrations,
+            &mut pending_capture,
         );
-        self.focus.synchronize_focus_order(&focusables);
-        if self
-            .pointer_capture
-            .is_some_and(|captured| !pointer_targets.contains(&captured))
-        {
+        self.focus.synchronize_focus_order(&self.registrations);
+        if pending_capture.is_some() {
             self.pointer_capture = None;
         }
 
-        let mut closed = Vec::new();
-        self.apply_context(&mut ctx, &mut closed);
-        closed
+        self.apply_context(&mut ctx, effects);
     }
 
     fn exit_overlay_focus_trap(&mut self, overlay: &OverlaySpec) {
@@ -169,13 +177,21 @@ impl UiRuntime {
         }
     }
 
-    fn dispatch_focus_change(
+    fn finish_focus_change(
         &mut self,
         old_focus: Option<ComponentId>,
-        new_focus: Option<ComponentId>,
-        closed_overlays: &mut Vec<OverlayId>,
+        effects: &mut Effects,
         pointer_origin: bool,
     ) {
+        let new_focus = self.focused();
+        if old_focus == new_focus {
+            return;
+        }
+        self.ime.clear();
+        if new_focus.is_none() {
+            // 控件可能已从可见树移除，不能依赖它仍能收到 Blur。
+            self.ime_candidate_area = None;
+        }
         if let Some(id) = old_focus {
             let active_overlays = self.overlays.iter().map(|overlay| overlay.id).collect();
             let mut ctx =
@@ -185,7 +201,7 @@ impl UiRuntime {
             });
             ctx.authorize_runtime_focus_lifecycle(&event, pointer_origin);
             self.root.handle_event(&mut ctx, &event);
-            self.apply_context(&mut ctx, closed_overlays);
+            self.apply_context(&mut ctx, effects);
         }
         if let Some(id) = new_focus {
             let active_overlays = self.overlays.iter().map(|overlay| overlay.id).collect();
@@ -196,18 +212,12 @@ impl UiRuntime {
             });
             ctx.authorize_runtime_focus_lifecycle(&event, pointer_origin);
             self.root.handle_event(&mut ctx, &event);
-            self.apply_context(&mut ctx, closed_overlays);
+            self.apply_context(&mut ctx, effects);
         }
         self.redraw_requested = true;
     }
 
-    fn outcome(
-        &self,
-        consumed: bool,
-        closed_overlays: Vec<OverlayId>,
-        application_actions: Vec<ApplicationAction>,
-        clipboard_commands: Vec<ClipboardCommand>,
-    ) -> RuntimeOutcome {
+    fn outcome(&self, consumed: bool, effects: Effects) -> RuntimeOutcome {
         RuntimeOutcome {
             consumed,
             redraw_requested: self.redraw_requested,
@@ -215,9 +225,9 @@ impl UiRuntime {
             ime_candidate_area: self.ime_candidate_area,
             focused: self.focus.get_focused(),
             pointer_capture: self.pointer_capture,
-            closed_overlays,
-            application_actions,
-            clipboard_commands,
+            closed_overlays: effects.closed,
+            application_actions: effects.actions,
+            clipboard_commands: effects.clipboard,
         }
     }
 }

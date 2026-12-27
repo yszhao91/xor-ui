@@ -8,10 +8,65 @@ use xor_ui::{
 };
 
 fn main() {
+    focus_reconciliation();
+    table_hit_testing();
     event_dispatch_baseline();
     editor_workbench_baseline();
     editor_hierarchy_10k_baseline();
     text_shaping_baseline();
+}
+
+/// 固定已挂载的真实输入框树，测量每次输入前同一同步入口的开销。
+/// 初始化、字形整形和绘制均不计入，样本按耗时升序报告（单位 µs）。
+fn focus_reconciliation() {
+    for count in [32, 256, 1024] {
+        let mut group = xor_ui::InputGroup::new();
+        for _ in 0..count {
+            group.add_input(xor_ui::Input::default());
+        }
+        let mut runtime = UiRuntime::new(group);
+        sample_101(&format!("focus inputs={count}"), || {
+            black_box(runtime.synchronize());
+        });
+    }
+}
+
+/// 固定 344 DIP 高的真实表格，测量在可见行内移动的分派及命中，建表不计入。
+fn table_hit_testing() {
+    use xor_ui::{Table, TableColumn, TableConfig, TableRow};
+    for count in [100, 10000] {
+        let mut table = Table::new(TableConfig::new([TableColumn::new("key", "键")]))
+            .rows((0..count).map(|i| TableRow::new(i.to_string()).values(["值"])))
+            .height(344.);
+        table.update_transform(&xor_ui::Transform2D::identity());
+        let mut runtime = UiRuntime::new(table);
+        let event = UiEvent::pointer(
+            Point::new(64., 220.),
+            PointerButton::Left,
+            PointerPhase::Move,
+        );
+        assert!(runtime.dispatch_event(&event).consumed);
+        sample_101(&format!("table rows={count}"), || {
+            black_box(runtime.dispatch_event(black_box(&event)));
+        });
+    }
+}
+
+fn sample_101(name: &str, mut run: impl FnMut()) {
+    run();
+    let mut samples = [0_u128; 101];
+    for sample in &mut samples {
+        let start = Instant::now();
+        run();
+        *sample = start.elapsed().as_nanos();
+    }
+    samples.sort_unstable();
+    println!(
+        "{name} n=101 p50/p95/p99 µs: {:.2}/{:.2}/{:.2}",
+        samples[50] as f64 / 1000.0,
+        samples[95] as f64 / 1000.0,
+        samples[99] as f64 / 1000.0
+    );
 }
 
 fn event_dispatch_baseline() {

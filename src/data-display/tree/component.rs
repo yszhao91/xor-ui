@@ -1,4 +1,5 @@
 //! Tree 的渲染与指针事件实现。
+use super::super::collection_navigation as navigation;
 
 use crate::core::component::{Component, ComponentTransform, EventPropagation};
 use crate::core::theme::{TextAlign, TextBaseline, current_theme};
@@ -23,10 +24,15 @@ impl Component for Tree {
         &mut self.transform
     }
 
+    fn focus_registration(&self) -> Option<crate::FocusRegistration> {
+        (self.visible_row_count() > 0).then(|| crate::FocusRegistration::new(self.scrollbar.id))
+    }
+
     fn pointer_capture_registration(&self) -> Option<crate::core::ComponentId> {
         Some(self.scrollbar.id)
     }
     fn cancel_pointer_interaction(&mut self, ctx: &mut crate::core::EventCtx) {
+        self.press_handled = false;
         self.scrollbar.cancel(ctx);
         self.hovered_key = None;
     }
@@ -149,6 +155,7 @@ impl Component for Tree {
             ctx,
             self.scrollbar_metrics(),
         );
+        self.focus.paint(ctx, self.local_bounds());
     }
 
     fn handle_event(
@@ -156,7 +163,17 @@ impl Component for Tree {
         ctx: &mut crate::core::EventCtx,
         event: &UiEvent,
     ) -> EventPropagation {
+        self.focus.update(ctx, self.scrollbar.id, event);
+        if event.is_primary_pointer_event(PointerPhase::Down) {
+            self.press_handled = false;
+        }
         if self.scroll_event(ctx, event) {
+            return EventPropagation::Stop;
+        }
+        if let Some(key) = navigation::key(ctx, self.scrollbar.id, event)
+            && self.navigate(key)
+        {
+            ctx.request_redraw();
             return EventPropagation::Stop;
         }
         match event.pointer_phase() {
@@ -175,6 +192,13 @@ impl Component for Tree {
                 if event.is_primary_pointer_event(PointerPhase::Click)
                     || event.is_primary_pointer_event(PointerPhase::Down) =>
             {
+                // 工作台在 Down 就需要选区以开始拖放；独立控件的配对 Click 不可再次翻转。
+                if event.is_primary_pointer_event(PointerPhase::Click)
+                    && std::mem::take(&mut self.press_handled)
+                {
+                    ctx.request_focus(self.scrollbar.id);
+                    return EventPropagation::Stop;
+                }
                 let Some(local_pos) = self.transform.event_point_to_local(event) else {
                     return EventPropagation::Continue;
                 };
@@ -182,6 +206,11 @@ impl Component for Tree {
                     return EventPropagation::Continue;
                 };
                 let switcher_x = 12.0 + row.depth as f32 * self.config.indent;
+                self.press_handled = event.is_primary_pointer_event(PointerPhase::Down);
+                if !self.press_handled {
+                    ctx.request_focus(self.scrollbar.id);
+                }
+                ctx.request_redraw();
                 let row_y = row.row_index.saturating_sub(self.effective_scroll_row()) as f32
                     * self.config.row_height;
                 let switcher_rect =
@@ -201,10 +230,14 @@ impl Component for Tree {
                     self.apply_pointer_selection(&row.key, event.pointer_modifiers());
                     return EventPropagation::Stop;
                 }
+                self.press_handled = false;
                 EventPropagation::Continue
             }
             Some(PointerPhase::Leave) => {
-                self.hovered_key = None;
+                self.press_handled = false;
+                if self.hovered_key.take().is_some() {
+                    ctx.request_redraw();
+                }
                 EventPropagation::Continue
             }
             _ => EventPropagation::Continue,

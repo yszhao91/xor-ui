@@ -74,11 +74,6 @@ impl Table {
             );
         } else {
             for layout in self.row_layouts() {
-                if layout.row_rect.y > body.bottom()
-                    || layout.expanded_rect.unwrap_or(layout.row_rect).bottom() < body.y
-                {
-                    continue;
-                }
                 let Some(row) = self.rows.get(layout.row_index) else {
                     continue;
                 };

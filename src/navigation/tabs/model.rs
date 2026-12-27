@@ -1,6 +1,21 @@
 //! 标签内容与事件的公开类型，保持原序列化兼容。
 use super::*;
 
+/// 克隆为新控件，保留标签业务键与样式，丢弃捕获、通知和焦点身份。
+impl Clone for Tabs {
+    fn clone(&self) -> Self {
+        let mut copy =
+            Self::new(self.config.clone(), self.tabs.clone()).with_theme(self.theme.clone());
+        copy.config.active_key.clone_from(&self.config.active_key);
+        copy.layout_props = self.layout_props.clone();
+        copy.transform = self.transform.clone();
+        copy.size = self.size;
+        copy.scroll_offset = self.scroll_offset;
+        copy.reveal_active = self.reveal_active;
+        copy
+    }
+}
+
 /// Tab 事件
 #[derive(Debug, Clone)]
 pub enum TabEvent {

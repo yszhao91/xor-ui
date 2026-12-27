@@ -105,22 +105,33 @@ impl Tabs {
             }
         }
 
-        // 确定文本颜色
+        // 默认颜色跟随明暗主题；调用者显式覆盖的标签色仍然生效。
+        let defaults = TabsTheme::default();
+        let token = |value, default, fallback| if value == default { fallback } else { value };
         let text_color = if is_disabled {
             ctx.theme.colors.text_disabled
         } else if is_active {
-            self.theme.item_selected_color
+            token(
+                self.theme.item_selected_color,
+                defaults.item_selected_color,
+                ctx.theme.colors.primary,
+            )
         } else if is_hovered {
-            self.theme.item_hover_color
+            token(
+                self.theme.item_hover_color,
+                defaults.item_hover_color,
+                ctx.theme.colors.primary,
+            )
         } else {
-            self.theme.item_color
+            token(
+                self.theme.item_color,
+                defaults.item_color,
+                ctx.theme.colors.text_primary,
+            )
         };
 
         // 渲染标签内容
-        let mut content_x = match self.config.tab_type {
-            TabType::Line => x,
-            TabType::Card | TabType::EditableCard => x + padding_h,
-        };
+        let mut content_x = x + padding_h;
 
         // 渲染图标
         if let Some(icon) = &tab.icon {
@@ -135,9 +146,16 @@ impl Tabs {
             content_x += font_size + 8.0;
         }
 
-        // 渲染标签文本
+        // 文字必须在本项和关闭按钮之前结束，缩略按字素边界处理。
+        let closable = self.config.tab_type == TabType::EditableCard && tab.closable;
+        let end = if closable {
+            self.close_rect(rect).x - 6.
+        } else {
+            rect.right() - padding_h
+        };
+        let label = crate::core::text_fit::fit_text(ctx, &tab.label, end - content_x, font_size);
         ctx.draw_text(
-            &tab.label,
+            &label,
             Point::new(content_x, y + height / 2.0),
             TextAlign::Left,
             TextBaseline::Middle,
@@ -146,11 +164,13 @@ impl Tabs {
         );
 
         // 渲染关闭按钮（editable-card 模式）
-        if self.config.tab_type == TabType::EditableCard && tab.closable {
-            let close_size = 14.0;
-            let close_x = x + width - padding_h - close_size;
-            let close_y = y + (height - close_size) / 2.0;
-
+        if closable {
+            let Rect {
+                x: close_x,
+                y: close_y,
+                width: close_size,
+                ..
+            } = self.close_rect(rect);
             let close_hovered = self.hovered_close == Some(idx);
             let close_bg = if close_hovered {
                 [0.0, 0.0, 0.0, 0.15]

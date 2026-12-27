@@ -72,6 +72,18 @@ fn toolbar_and_sidebar_group_styles_visual_capture() {
                     &hover,
                 );
                 assert_ne!(normal, hover, "hover必须真实可见");
+                // 同一悬停位置开关提示，隔离提示本身的像素变化。
+                mounted_toolbar(&mut runtime).config.show_tooltips = true;
+                runtime.dispatch_event(&UiEvent::pointer_move(point));
+                assert_eq!(mounted_toolbar(&mut runtime).tooltip_key(), Some("move"));
+                let tooltip = frame(&mut runtime, &mut ctx, &device, &queue);
+                save(
+                    &output,
+                    &format!("tool-groups-{name}-tooltip.png"),
+                    &ctx,
+                    &tooltip,
+                );
+                assert!(hover != tooltip, "悬停必须实际显示名称和快捷键");
                 runtime.dispatch_event(&UiEvent::pointer_down(point));
                 let pressed = frame(&mut runtime, &mut ctx, &device, &queue);
                 save(
@@ -81,35 +93,16 @@ fn toolbar_and_sidebar_group_styles_visual_capture() {
                     &pressed,
                 );
                 assert_ne!(hover, pressed, "按下必须真实可见");
-                runtime
-                    .root_mut()
-                    .as_any_mut()
-                    .downcast_mut::<Toolbar>()
-                    .unwrap()
-                    .config
-                    .show_tooltips = true;
-                let tooltip = frame(&mut runtime, &mut ctx, &device, &queue);
-                save(
-                    &output,
-                    &format!("tool-groups-{name}-tooltip.png"),
-                    &ctx,
-                    &tooltip,
-                );
-                assert_ne!(pressed, tooltip, "真实原Tooltip必须显示名称/快捷键");
+                // 按住期间提示被抑制。关掉配置再回读，按压反馈应完全相同。
+                assert_eq!(mounted_toolbar(&mut runtime).tooltip_key(), None);
+                mounted_toolbar(&mut runtime).config.show_tooltips = false;
+                let without_hint = frame(&mut runtime, &mut ctx, &device, &queue);
+                assert!(pressed == without_hint, "按下时提示不得遮挡操作");
+                mounted_toolbar(&mut runtime).config.show_tooltips = true;
                 runtime.dispatch_event(&UiEvent::pointer_up(point));
-                let first = runtime
-                    .root_mut()
-                    .as_any_mut()
-                    .downcast_mut::<Toolbar>()
-                    .unwrap()
-                    .take_clicked_key();
+                let first = mounted_toolbar(&mut runtime).take_clicked_key();
                 runtime.dispatch_event(&UiEvent::pointer_click(point));
-                let second = runtime
-                    .root_mut()
-                    .as_any_mut()
-                    .downcast_mut::<Toolbar>()
-                    .unwrap()
-                    .take_clicked_key();
+                let second = mounted_toolbar(&mut runtime).take_clicked_key();
                 assert_eq!(first.as_deref(), Some("move"));
                 assert!(second.is_none());
                 let mut shelf = CommandShelf::default();
@@ -130,4 +123,12 @@ fn toolbar_and_sidebar_group_styles_visual_capture() {
     }
     assert!(pollster::block_on(validation.pop()).is_none());
     std::fs::write(Path::new(&output).join("tool-groups.json"),serde_json::to_vec_pretty(&serde_json::json!({"adapter":format!("{:?}",adapter.get_info()),"backend":backend,"scope":"真实原Toolbar/Shelf离屏UI；不含原生输入/全部工作台/领域性能","cases":records})).unwrap()).unwrap();
+}
+
+fn mounted_toolbar(runtime: &mut UiRuntime) -> &mut Toolbar {
+    runtime
+        .root_mut()
+        .as_any_mut()
+        .downcast_mut::<Toolbar>()
+        .unwrap()
 }
