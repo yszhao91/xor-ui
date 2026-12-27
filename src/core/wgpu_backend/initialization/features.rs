@@ -6,6 +6,7 @@ pub(in crate::core::wgpu_backend) fn requested_device_features(
 ) -> wgpu::Features {
     let bundles = [
         wgpu::Features::TEXTURE_COMPRESSION_BC,
+        wgpu::Features::PRIMITIVE_INDEX,
         wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS,
         wgpu::Features::MULTI_DRAW_INDIRECT_COUNT | wgpu::Features::INDIRECT_FIRST_INSTANCE,
     ];
